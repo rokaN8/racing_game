@@ -198,7 +198,7 @@ Overdrive keeps its hand-written control points.
 - **Strands:** 8 lines along an arch over the deck (radius 6.5 m, centred 1.5 m above it, a little flattened), in the primary at 60 %, so they glow softer than the edges.
 - **Rings:** bright arches in the secondary colour, spread evenly about 24 m apart, the first at the mouth and the last at the exit, so nothing runs past the strands.
 - **Built in the Track's frame**, so it banks and climbs with the straight it covers.
-- Picked from four looks on the prototype branch [`prototype/tunnel-double-loop`](https://github.com/rokaN8/racing_game/tree/prototype/tunnel-double-loop) (`?tunnel=A|B|C|D`, D won).
+- Picked from four looks on the prototype branch `prototype/tunnel-double-loop` (since deleted) (`?tunnel=A|B|C|D`, D won).
 
 **Double Loops** ([Tunnel and Double Loop pieces](https://github.com/rokaN8/racing_game/issues/78)). Two `loop()` pieces in a row, back to back or with a straight between; each drifts left by its own `drift`, so they never overlap. At full throttle accel beats slopeGravity, so both tops pass near top speed, and a 20 m/s respawn 60 m before the first still clears both. `TUNING` is unchanged.
 
@@ -294,11 +294,11 @@ The POC's controls, plus **gamepad rumble** ([#68](https://github.com/rokaN8/rac
 - **Where it starts:** from where the Ghost first got as far round as you (`ghost.lineAhead(bike)`, from its 10 Hz run distances). It stops where the Ghost respawned.
 - **When it shows:** only while racing with no screen open, and only for **your own Ghost**. The Pilot Ghost's line isn't shown.
 - **Toggle:** **off by default**. **G** (gamepad: Select / Back) toggles it. The choice is kept in localStorage (`neon-racer.ghostLine`) when storage works, and it's listed in Controls.
-- Picked from three looks (dots, a line, chevrons) on the prototype branch [`prototype/ghost-line`](https://github.com/rokaN8/racing_game/tree/prototype/ghost-line).
+- Picked from three looks (dots, a line, chevrons) on the prototype branch `prototype/ghost-line` (since deleted).
 
 ## Speed feel and Finish cam
 
-Render and camera only, with no physics ([Speed feel and Finish cam](https://github.com/rokaN8/racing_game/issues/83)). Picked from three strengths on the prototype branch [`prototype/speed-feel`](https://github.com/rokaN8/racing_game/tree/prototype/speed-feel) (`?feel=A|B|C`): B's streaks and colour split, A's shake, A's orbit.
+Render and camera only, with no physics ([Speed feel and Finish cam](https://github.com/rokaN8/racing_game/issues/83)). Picked from three strengths on the prototype branch `prototype/speed-feel` (since deleted) (`?feel=A|B|C`): B's streaks and colour split, A's shake, A's orbit.
 
 **Speed feel** (`render/speedFeel.ts`):
 - **Streaks:** 120 cyan lines on a tube round the view axis (2.5–8.5 m out, 4–70 m ahead), rushing past at the Bike's speed, drawn additively. They ease in and out with Boost.
@@ -366,7 +366,7 @@ Only on a Track with `dressing: 'newyear'` (Midnight), on top of the usual scene
 
 ## Trackside scenery and Rung ripple
 
-Render only, with no physics ([Trackside scenery and Rung ripple](https://github.com/rokaN8/racing_game/issues/84), `render/scenery.ts`). Picked from three on the prototype branch [`prototype/scenery`](https://github.com/rokaN8/racing_game/tree/prototype/scenery) (`?scenery=A|B|C`): C, far and big, so the deck stays clear.
+Render only, with no physics ([Trackside scenery and Rung ripple](https://github.com/rokaN8/racing_game/issues/84), `render/scenery.ts`). Picked from three on the prototype branch `prototype/scenery` (since deleted) (`?scenery=A|B|C`): C, far and big, so the deck stays clear.
 
 **Trackside scenery:** placed from the baked Track alone, so no `TrackDef` lists it. Outline only.
 - **Light towers:** a lattice tower (corners plus a ring every 6 m, in the softer Tunnel colour) either side of every Loop and Corkscrew (each run of samples with up.y < −0.5), 16 m past the edge, 15 m above the Loop's top, with a 4 m mast in the secondary.
@@ -379,7 +379,7 @@ Render only, with no physics ([Trackside scenery and Rung ripple](https://github
 
 ## Reactive music
 
-The Song follows the ride ([Reactive music](https://github.com/rokaN8/racing_game/issues/87), `audio/react.ts`, applied in `audio.ts`). Picked from three on the prototype branch [`prototype/reactive-music`](https://github.com/rokaN8/racing_game/tree/prototype/reactive-music) (`?music=A|B|C`): C, Underwater. Only during a run (not the countdown, screens or Finish); the same for every Song, so no Song data changes.
+The Song follows the ride ([Reactive music](https://github.com/rokaN8/racing_game/issues/87), `audio/react.ts`, applied in `audio.ts`). Picked from three on the prototype branch `prototype/reactive-music` (since deleted) (`?music=A|B|C`): C, Underwater. Only during a run (not the countdown, screens or Finish); the same for every Song, so no Song data changes.
 
 - **Airborne:** the drums sink to 30 % (glide 0.1 s), and a low-pass on the whole Song drops to 600 Hz at take-off, then opens back to 20 kHz over 1.5 s of flight (exponential, even to the ear). Landing opens it at once (0.1 s glide).
 - **Boost:** the arp's own filter opens ×3 (to 18 kHz at most), read as its notes are scheduled.
@@ -389,7 +389,7 @@ The Song follows the ride ([Reactive music](https://github.com/rokaN8/racing_gam
 
 ## Wind and Ghost whoosh
 
-Sound only, synth only, no files ([Wind and Ghost whoosh](https://github.com/rokaN8/racing_game/issues/86), `audio.ts` with its rules in `audio/wind.ts`). Picked from three on the prototype branch [`prototype/wind`](https://github.com/rokaN8/racing_game/tree/prototype/wind) (`?sound=A|B|C`): C, Arcade, as heard there. Under the master, so M mutes it; silent outside a run (countdown, screens, Pause, Finish, a crash's explosion).
+Sound only, synth only, no files ([Wind and Ghost whoosh](https://github.com/rokaN8/racing_game/issues/86), `audio.ts` with its rules in `audio/wind.ts`). Picked from three on the prototype branch `prototype/wind` (since deleted) (`?sound=A|B|C`): C, Arcade, as heard there. Under the master, so M mutes it; silent outside a run (countdown, screens, Pause, Finish, a crash's explosion).
 
 **Wind:** band-passed noise, gain 0.1 × v² (v = speed / 75 m/s), centre 600 + 900 × v Hz, both scaled by a slow **gust** (two slow sines multiplied, 0.4–1). Halved while Airborne.
 
