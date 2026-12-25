@@ -54,7 +54,9 @@
 
 **Air control** — Player rotation of the Bike while Airborne, to line up a landing.
 
-**Time trial** — The only race mode: one Bike against the clock or a ghost of a previous run. A run is 1, 3 or 5 Laps of one Track, picked on Track select (3 by default), or a Grand tour.
+**Time trial** — The main race mode: one Bike against the clock or a ghost of a previous run. A run is 1, 3 or 5 Laps of one Track, picked on Track select (3 by default), or a Grand tour.
+
+**Derezz wave** — The survival mode, and the wall of light in it that rides the Track behind the Bike, faster each Lap. One crash, or the wave reaching the Bike, ends the run. The score is the distance ridden.
 
 **Grand tour** — A run of every Track back to back, one Lap each, for one total time. Each Track is a **leg**, started from its own countdown and raced against that Track's Ghost; a leg counts as a 1-Lap run there too.
 

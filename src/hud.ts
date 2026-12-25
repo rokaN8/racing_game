@@ -45,7 +45,7 @@ function countFrame() {
 }
 
 // liveGap: the live gap to the Ghost, or null without one (or one saved before live gaps)
-export interface RunHud { time: number; lap: number; laps: number; best: number | null; liveGap: number | null; unit?: 'Lap' | 'Leg'; mutator?: string } // Leg: the Grand tour
+export interface RunHud { time: number; lap: number; laps: number; best: number | null; liveGap: number | null; unit?: 'Lap' | 'Leg'; mutator?: string; wave?: { behind: number; best: number | null } } // Leg: the Grand tour
 // split: a Checkpoint's split against the Ghost, while it shows; level: the difficulty, 1 to 10
 export function drawHud(st: BikeState, q: Quaternion, split: number | null, run: RunHud, level: number) {
   countFrame();
@@ -53,11 +53,12 @@ export function drawHud(st: BikeState, q: Quaternion, split: number | null, run:
   flag('final', run.laps > 1 && run.lap >= run.laps ? '1' : '');
   put(f.time, clock(run.time));
   // The split line: a Checkpoint's split pops in (a fresh .cp span) and holds; otherwise the live gap, which doesn't.
-  put(f.split, split !== null ? delta(split, ' cp') : run.liveGap === null ? '' : delta(run.liveGap), true);
+  if (run.wave) put(f.split, `<span class="${run.wave.behind < 100 ? 'behind' : ''}">Wave ${Math.floor(run.wave.behind)} m</span>`, true);
+  else put(f.split, split !== null ? delta(split, ' cp') : run.liveGap === null ? '' : delta(run.liveGap), true);
   put(f.lapTime, clock(st.lapTime));
-  put(f.best, run.best === null ? '—' : clock(run.best));
+  put(f.best, run.wave ? (run.wave.best === null ? '—' : `${Math.floor(run.wave.best)} m`) : run.best === null ? '—' : clock(run.best));
   put(f.lap, String(Math.min(run.lap, run.laps)));
-  put(f.laps, `/${run.laps}`);
+  put(f.laps, run.laps === Infinity ? '' : `/${run.laps}`);
   put(f.lapUnit, run.unit ?? 'Lap'); put(f.final, `Final ${(run.unit ?? 'Lap').toLowerCase()}`);
   put(f.speed, String(Math.round(st.mode === 'track' ? Math.abs(st.speed) : st.vel.length())));
 
@@ -75,10 +76,11 @@ export function drawHud(st: BikeState, q: Quaternion, split: number | null, run:
 }
 
 // The minimap: the Track's outline, drawn once per Track offscreen and copied each frame, then the Ghost's and the
-// Bike's dots. Fixed north-up, as on Track select. ghost: null while the Ghost isn't showing.
+// Bike's dots. Fixed north-up, as on Track select. ghost: null while the Ghost isn't showing; the Derezz wave
+// takes its place there.
 const map = $('minimap') as HTMLCanvasElement, mapCtx = map.getContext('2d')!;
 let mapOf: Outline | null = null, mapBg = document.createElement('canvas'), project: ReturnType<typeof drawOutline>;
-export function drawMap(t: Outline, bike: Vector3, ghost: Vector3 | null) {
+export function drawMap(t: Outline, bike: Vector3, ghost: Vector3 | null, ghostColor = '#fff') {
   if (t !== mapOf) {
     mapOf = t; mapBg = document.createElement('canvas');
     mapBg.width = map.width; mapBg.height = map.height;
@@ -88,7 +90,7 @@ export function drawMap(t: Outline, bike: Vector3, ghost: Vector3 | null) {
   mapCtx.shadowBlur = 0; // the dots' glow, not the outline's copy
   mapCtx.drawImage(mapBg, 0, 0);
   const R = map.width / 160 * 3.5;
-  for (const [p, color] of [[ghost, '#fff'], [bike, '#0ff']] as const) {
+  for (const [p, color] of [[ghost, ghostColor], [bike, '#0ff']] as const) {
     if (!p) continue;
     const [x, y] = project(p.x, p.z);
     mapCtx.fillStyle = mapCtx.shadowColor = color; mapCtx.shadowBlur = R * 2;
@@ -109,6 +111,10 @@ export const legBanner = (leg: number, legs: number, legTime: number, total: num
 export const lapBanner = (lap: number, laps: number, lapTime: number, split: number | null) =>
   `<div class="banner${lap === laps ? ' final' : ''}"><div class="title">${lap === laps ? 'Final lap' : `Lap ${lap}<span>/${laps}</span>`}</div>`
   + `<div class="sub">${clock(lapTime)}${split === null ? '' : ` ${delta(split)}`}</div></div>`;
+
+// The Derezz wave: another Lap survived.
+export const waveBanner = (laps: number) =>
+  `<div class="banner"><div class="title">Lap ${laps + 1}</div><div class="sub">The wave speeds up</div></div>`;
 
 // Artificial horizon against world up: the horizon rotates with roll and shifts with pitch; the Bike symbol is fixed.
 function drawAttitude(q: Quaternion) {

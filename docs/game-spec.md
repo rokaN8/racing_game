@@ -44,6 +44,7 @@ Still no art or audio files: everything is drawn and synthesised in code.
 | Adaptive difficulty | A level per Track, 1–10 on the HUD: up with clean riding, down with every respawn. It relaxes the slide damping and the landing tolerance. `TUNING` unchanged: it is level 1. | see Adaptive difficulty |
 | Grand tour | Every Track in order, one Lap each, one total: each leg a 1-Lap run (its Ghost, its top 5), a banner and the next countdown between legs. Its own top 5 in one key; Medals from the Pilot's 1-Lap times added up. | [Grand tour](https://github.com/rokaN8/racing_game/issues/91) |
 | Mutators | One optional twist on a run: Moon, Always Boost, Narrow or Blackout. Its own top 5 and Ghost per Track and lap count; no Medals. `TUNING` unchanged. | [Mutators](https://github.com/rokaN8/racing_game/issues/112) |
+| Derezz wave | A second race mode: survival, one life, ahead of a wall of light that speeds up each Lap. Score = distance; its own top 5 per Track. No Ghost, Medals or Mutators. | [Derezz wave](https://github.com/rokaN8/racing_game/issues/113) |
 | Settings | One Settings screen, from the Menu and Pause: Music and Sound volume, Reduce motion (Auto / On / Off), Field of view, Quality, FPS counter, Ghost line. Changes apply at once; one guarded key. M still mutes on top. | [Settings](https://github.com/rokaN8/racing_game/issues/89) |
 | Palettes | Primary, secondary and sky per Track. Darks derived in sRGB. Bike, Ghost and HUD stay fixed. | [Per-Track palettes](https://github.com/rokaN8/racing_game/issues/39) |
 | Track 1 name, milestones | Track 1 is **Overdrive**. Build order M9 → M13 below. | [Game spec hand-off](https://github.com/rokaN8/racing_game/issues/40) |
@@ -266,7 +267,7 @@ An HTML overlay over the frozen game. While it's open the HUD is hidden and the 
 - **Layout.** A left rail over a dark gradient on the left third: title, items, then key hints for that screen as key chips. The focused item is a slanted magenta bar with dark text. A detail panel on the right shows whatever the focused item is about; it shares the rail's top line, never runs under the rail, and scrolls inside itself rather than off screen. The game stays visible behind.
 - **Menu.** Logo, then Play · Stats · Settings · Controls. Coming back to it restores the last focus.
 - **Track select** (also where the High scores live).
-  - **Rail:** the lap count under the title (`‹ 3 Laps ›`, set with ← →, stopping at 1 and 5; 3 at boot), then name, kind and palette swatch per Track, then **Grand tour** (its Medal tag; the lap count doesn't apply), then the **Mutator** row (see Mutators), then a smaller Reset times. Focus starts on the last-raced Track (or the Grand tour).
+  - **Rail:** the lap count under the title (`‹ 3 Laps ›`, set with ← →: 1, 3, 5, then the Derezz wave, stopping at both ends; 3 at boot), then name, kind and palette swatch per Track, then **Grand tour** (its Medal tag; the lap count doesn't apply), then the **Mutator** row (see Mutators), then a smaller Reset times. Focus starts on the last-raced Track (or the Grand tour).
   - **Grand tour panel:** the eleven legs in order with their swatches and your 1-Lap best on each, the Data shards found across them, the tour's top 5 (#1's leg times under it) and its four Medal targets.
   - **Rail Medal:** the Medal each Track's #1 earns at the current lap count, as a small tag before its swatch. A Track with every Data shard found also gets a magenta ◆ before it.
   - **Panel:** palette band, name, kind, a **top-down outline** of the whole Track (centred, scaled to the window height), the Data shards found ("Shards 7/10"), its top 5 at the current lap count, the Ideal time ("Ideal 1:58.40", while it isn't above #1), then the four Medal target times, the ones #1 has earned lit (Neon marked "beat the Pilot"). With no times yet: "No times yet. Beat the Pilot: your fastest run becomes your Ghost."
@@ -440,6 +441,21 @@ An optional twist on a run, one at a time ([Mutators](https://github.com/rokaN8/
 - **Adaptive difficulty** applies at the Track's level, but the run doesn't move it. Data shards and stats count as usual.
 - **Checks** (`test/mutators.test.ts`): on every Track, with the most and the least help, the Pilot rides clean under each one.
 
+## Derezz wave
+
+Survival ([Derezz wave](https://github.com/rokaN8/racing_game/issues/113), `src/wave.ts`, `src/render/wave.ts`): a wall of light rides the Track behind the Bike. 🔒 A second race mode beside the Time trial.
+
+- **Picking it:** the lap count's last stop on Track select: 1 · 3 · 5 · Derezz wave.
+- **The wave** leaves the line 5 s after GO at 75 % of the Pilot's average speed on that Track (its length over the Pilot's 1-Lap time), +8 % of it for each Lap survived. It is never more than 400 m behind.
+- **One life:** a crash, a fall or R ends the run, and so does the wave reaching the Bike on the Track. Airborne it can't, as the distance holds still in flight; it is checked on landing. The Bike explodes, then Finish opens.
+- **Score:** the furthest distance from the start line, shown with the Laps survived. Rolling back over the line gains nothing. Top 5 per Track, furthest first, an equal distance below.
+- **HUD:** the metres to the wave replace the Ghost gap, red under 100 m; Best is the best distance; the minimap shows the wave in red. A banner marks each Lap survived.
+- **Finish:** the distance, the place, how far off the best, and what ended the run.
+- **Left out:** no Ghost, Medals or Mutators. Its Laps never reach the High scores. The adaptive difficulty applies at the Track's level but doesn't move. Shards and stats count as usual, and every ended wave run counts as a run finished.
+- **Pause** freezes the wave.
+- **Storage:** one localStorage key, `neon-racer.wave.v1`: `{ <trackId>: [{ dist, date }] }`. Guarded like every key. Reset times clears a Track's with its times.
+- **Checks** (`test/wave.test.ts`).
+
 ## Settings
 
 One screen of settings ([Settings](https://github.com/rokaN8/racing_game/issues/89), `src/settings.ts`), opened from the Menu (Play · Stats · Settings · Controls) or Pause (Resume · Settings · Restart · Quit to Menu). Back returns to whichever opened it.
@@ -518,6 +534,7 @@ Every Track has a rival from the first run ([#61](https://github.com/rokaN8/raci
 - **Settings:** `neon-racer.settings.v1`, see Settings.
 - **Adaptive difficulty:** `neon-racer.difficulty.v1`, see Adaptive difficulty.
 - **Grand tour:** `neon-racer.tour.v1`, see Grand tour.
+- **Derezz wave:** `neon-racer.wave.v1`, see Derezz wave.
 - **Guarding.** Every read and write is guarded. Garbage loads as empty, and the game runs with storage blocked: blocked or missing localStorage keeps the times in memory, and a blocked, missing, failing or hung IndexedDB (it fails in several ways, by browser) keeps the Ghosts in memory.
 - **Ghost module.** `createGhost(storage, { id, L, cpS }, laps, now, ghostStore)`, one instance per Track and lap count, built at boot. It exposes `scores` (the HUD best is `scores[0].time`), `load()` to fetch its Ghost (once), `clear()` for resets, `restart()`, which is today's `reset()` (retry) renamed, `liveGap(bike)` for the live gap (a binary search over the running max of the Ghost's distances), `idealTime` (the best Sectors added up; null with none, or while above #1), and `needsPilot` / `setPilot()` for the Pilot Ghost.
 
@@ -637,6 +654,8 @@ src/
   shards.ts                  # Data shards: positions, the pickup check, found shards in one key
   difficulty.ts              # Adaptive difficulty: the level per Track, its handling, its key
   mutators.ts                # Mutators: what each one changes, stepping them, a physics step with one on
+  wave.ts                    # Derezz wave: where the wave is, how a run ends, its top 5
+  render/wave.ts             # the wave's wall of light
   settings.ts                # Settings: rows, stepping, their key
   tour.ts                    # Grand tour: its top 5, its key, the Pilot's tour time
   pilot.ts                   # headless pilots: steer to centre, brake for turns, Air control onto the flight path

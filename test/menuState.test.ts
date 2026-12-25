@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ARM_TIME, CLEARED_TIME, FINISH_LOCK, initialMenu, medalFor, medalTime, reduce, type Action, type Effect, type MenuState } from '../src/ui/menuState';
+import { WAVE_LAPS, ARM_TIME, CLEARED_TIME, FINISH_LOCK, initialMenu, medalFor, medalTime, reduce, type Action, type Effect, type MenuState } from '../src/ui/menuState';
 
 const N = 3; // Tracks
 // Run actions from a state; returns the end state and every effect, in order.
@@ -42,11 +42,12 @@ describe('Menu state', () => {
     expect(run(initialMenu(), open('menu'), down, down, down, down).s.focus).toBe(0);
   });
 
-  it('← → set the lap count on Track select, stopping at 1 and 5, and a Track starts with it', () => {
+  it('← → set the lap count on Track select, stopping at 1 and, past 5, the Derezz wave, and a Track starts with it', () => {
     const s = select();
     expect(s.laps).toBe(3);
     expect(run(s, right).s.laps).toBe(5);
-    expect(run(s, right, right).s.laps).toBe(5);
+    expect(run(s, right, right).s.laps).toBe(WAVE_LAPS);
+    expect(run(s, right, right, right, left).s.laps).toBe(5);
     expect(run(s, left).s.laps).toBe(1);
     expect(run(s, left, left, right).s.laps).toBe(3);
     expect(run(s, right).s.focus).toBe(s.focus); // focus stays on the Track
@@ -92,6 +93,7 @@ describe('Menu state', () => {
     expect(run(at, left, right).s.mutator).toBeNull();
     const moon = run(at, right).s;
     expect(run(moon, down, down, pick).effects).toEqual([{ start: 0, laps: 3, mutator: 'moon' }]);
+    expect(run(moon, down, down, right, right, pick).effects).toEqual([{ start: 0, laps: WAVE_LAPS }]); // nor the Derezz wave
     expect(run(moon, up, pick).effects).toEqual([{ start: 'tour', laps: 1 }]);
     expect(run(moon, down, down, right).s).toMatchObject({ laps: 5, mutator: 'moon' }); // on a Track, ← → are the Laps
   });
