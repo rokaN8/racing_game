@@ -1,5 +1,5 @@
 // The side-rail overlay: Menu, Track select (with the High scores and Reset times), Controls, Stats, Pause and Finish
-// (docs/game-spec.md → Screens). Draws menuState and feeds it keyboard and gamepad input; the game carries out the
+// (docs/game-spec.md → Screens). Draws menuState and feeds it keyboard, gamepad and mouse or touch input; the game carries out the
 // effects. Plain HTML over the canvas.
 import type { Score } from '../ghost';
 import { clock } from '../hud';
@@ -43,7 +43,8 @@ const played = (t: number) => {
   return m >= 60 ? `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, '0')}m` : `${m}m ${String(Math.floor(t % 60)).padStart(2, '0')}s`;
 };
 const kbd = (k: string) => `<kbd>${k}</kbd>`;
-const hintHtml = (h: [string[], string][]) => h.map(([keys, what]) => `<span>${keys.map(kbd).join('<i>/</i>')} ${what}</span>`).join('');
+const arrow = (dir: -1 | 1, end = false) => `<span class="arrow${end ? ' end' : ''}" data-dir="${dir}">${dir < 0 ? '‹' : '›'}</span>`; // click: adjust
+const hintHtml = (h: [string[], string][]) => h.map(([keys, what]) => `<span${keys[0] === 'Esc' ? ' data-back' : ''}>${keys.map(kbd).join('<i>/</i>')} ${what}</span>`).join('');
 const palette = (t: MenuTrack) => `--a:${t.colors[0]};--b:${t.colors[1]}`;
 const medalTag = (m: Medal | null, pop = false) => (m ? `<i class="medal ${m.toLowerCase()}${pop ? ' pop' : ''}">${m}</i>` : '');
 
@@ -116,7 +117,7 @@ export function createMenu(root: HTMLElement, tracks: MenuTrack[], onEffect: (e:
       return `<span>${esc(t.name)} <small>${esc(t.kind)}</small></span>${shardTag(t)}${medalTag(m)}${swatch(t)}`;
     }
     if (it === 'tour') return `<span>Grand tour <small>${n} Tracks</small></span>${medalTag(medalFor(tourBest(), tour.pilotTime))}`;
-    if (typeof it === 'object' && 'setting' in it) return `<span>${SETTING_NAME[it.setting]}</span><b class="value">‹ ${esc(settingText(it.setting))} ›</b>`;
+    if (typeof it === 'object' && 'setting' in it) return `<span>${SETTING_NAME[it.setting]}</span><b class="value">${arrow(-1)} ${esc(settingText(it.setting))} ${arrow(1)}</b>`;
     if (it === 'resetSettings') return s.armed === i ? `<span>Reset settings?</span><b>${Math.ceil(s.armedT)}</b>` : '<span>Reset to defaults</span>';
     if (typeof it === 'object') {
       const name = it.reset === 'all' ? 'all Tracks' : it.reset === 'tour' ? 'the Grand tour' : esc(tracks[it.reset].name);
@@ -143,8 +144,8 @@ export function createMenu(root: HTMLElement, tracks: MenuTrack[], onEffect: (e:
     let sub = '';
     if (screen === 'select') {
       const at = LAP_OPTIONS.indexOf(s.laps);
-      sub = `<div class="stepper"><span class="${at === 0 ? 'end' : ''}">‹</span><b>${s.laps}</b><span>${s.laps === 1 ? 'Lap' : 'Laps'}</span>`
-        + `<span class="${at === LAP_OPTIONS.length - 1 ? 'end' : ''}">›</span></div>`;
+      sub = `<div class="stepper">${arrow(-1, at === 0)}<b>${s.laps}</b><span>${s.laps === 1 ? 'Lap' : 'Laps'}</span>`
+        + `${arrow(1, at === LAP_OPTIONS.length - 1)}</div>`;
     }
     if (screen === 'reset') sub = '<div class="sub">Pick a Track, then press again to confirm.</div>';
     if (screen === 'pause') sub = onTour() ? `<div class="sub">Grand tour · Leg ${info.lap}/${n} · ${fmt(info.raceTime)}</div>`
@@ -213,7 +214,10 @@ export function createMenu(root: HTMLElement, tracks: MenuTrack[], onEffect: (e:
     }
   }
 
+  let scrolled = 0, shown: Screen | null = null; // the list's scroll, kept over a redraw of the same screen
   function render() {
+    if (s.screen === shown) scrolled = root.querySelector('.list')?.scrollTop ?? 0; else scrolled = 0;
+    shown = s.screen;
     document.body.classList.toggle('ui-open', s.screen !== null);
     if (!s.screen) { root.innerHTML = ''; return; }
     const screen = s.screen;
@@ -228,11 +232,13 @@ export function createMenu(root: HTMLElement, tracks: MenuTrack[], onEffect: (e:
         ['Runs finished', t.runs], ['Crashes', t.crashes]] as const).map(([k, v]) => `<tr><td>${k}</td><td><b>${v}</b></td></tr>`).join('')}</table>`;
     } else {
       body = `<div class="list">${itemsFor(screen, n).map((it, i) =>
-        `<div class="item${i === s.focus ? ' on' : ''}${s.armed === i ? ' armed' : ''}${it === 'reset' || it === 'resetSettings' ? ' minor' : ''}">${label(it, i)}</div>${resetNote(it, i)}`).join('')}</div>`;
+        `<div class="item${i === s.focus ? ' on' : ''}${s.armed === i ? ' armed' : ''}${it === 'reset' || it === 'resetSettings' ? ' minor' : ''}" data-i="${i}">${label(it, i)}</div>${resetNote(it, i)}`).join('')}</div>`;
       if (s.cleared !== null) body += `<p class="cleared">${s.cleared === 'settings' ? 'Settings reset'
         : `${s.cleared === 'all' ? 'All Tracks' : s.cleared === 'tour' ? 'Grand tour' : esc(tracks[s.cleared].name)} cleared`}</p>`;
     }
     root.innerHTML = `<div class="rail${screen === 'controls' ? ' wide' : ''}">${head(screen)}${body}<div class="hint">${hintHtml(hint(screen))}</div></div>${panel(screen)}`;
+    const list = root.querySelector('.list');
+    if (list) { list.scrollTop = scrolled; list.querySelector('.on')?.scrollIntoView({ block: 'nearest' }); }
     const cv = root.querySelector<HTMLCanvasElement>('canvas.outline');
     if (cv) drawOutline(cv, tracks[s.focus] ?? tracks[s.track] ?? tracks[0]);
   }
@@ -249,6 +255,24 @@ export function createMenu(root: HTMLElement, tracks: MenuTrack[], onEffect: (e:
     else if (c === 'ArrowRight' || c === 'KeyD') dispatch({ type: 'adjust', dir: 1 });
     else return;
     e.preventDefault();
+  });
+
+  // Mouse and touch: moving over an item focuses it, a click or tap picks it; ‹ › adjust, and the Esc hint goes back.
+  // Only a pointer that really moved focuses: a redraw or scroll under a resting one must not steal the keyboard's focus.
+  const itemAt = (e: Event) => { const el = (e.target as Element).closest<HTMLElement>('.item'); return el ? Number(el.dataset.i) : null; };
+  let px = NaN, py = NaN;
+  root.addEventListener('pointermove', e => {
+    if (e.pointerType !== 'mouse' || (e.clientX === px && e.clientY === py)) return;
+    px = e.clientX; py = e.clientY;
+    const i = itemAt(e);
+    if (i !== null && i !== s.focus) dispatch({ type: 'focus', index: i });
+  });
+  root.addEventListener('click', e => {
+    const at = e.target as Element, i = itemAt(e), dir = at.closest<HTMLElement>('[data-dir]')?.dataset.dir, back = !!at.closest('[data-back]');
+    if (i !== null) dispatch({ type: 'focus', index: i });
+    if (dir) dispatch({ type: 'adjust', dir: dir === '-1' ? -1 : 1 });
+    else if (i !== null) dispatch({ type: 'pick' });
+    else if (back) dispatch({ type: 'back' });
   });
 
   // Gamepad (first connected, standard mapping): d-pad or left stick up/down move and left/right adjust, A pick,

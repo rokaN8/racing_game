@@ -24,7 +24,7 @@ Still no art or audio files: everything is drawn and synthesised in code.
 
 | Area | Decision | Ticket |
 |---|---|---|
-| Flow | Boot → Menu (Play → Track select · Stats · Settings · Controls; High scores and Reset times live in Track select). Picking a Track → countdown → run → Finish (Retry · Track select · Menu). Pause (Esc / Start): Resume · Restart · Quit to Menu. Keyboard and gamepad everywhere. | [Wayfinder: Rounded-out game spec](https://github.com/rokaN8/racing_game/issues/33) |
+| Flow | Boot → Menu (Play → Track select · Stats · Settings · Controls; High scores and Reset times live in Track select). Picking a Track → countdown → run → Finish (Retry · Track select · Menu). Pause (Esc / Start): Resume · Restart · Quit to Menu. Keyboard, gamepad and mouse or touch everywhere in the Menu. | [Wayfinder: Rounded-out game spec](https://github.com/rokaN8/racing_game/issues/33) |
 | Runtime and storage | One `TrackDef` record per Track in an ordered `TRACKS` array. Every Track's scene is built at boot and swapped. One storage key per Track holds its top 5 and its Ghost. Today's best migrates to Overdrive. | [Multi-Track runtime and storage](https://github.com/rokaN8/racing_game/issues/34) |
 | Screens | Side-rail overlay over the frozen game. Track select shows each Track's kind, top-down outline and top 5. Reset is press twice within 3 s. | [Menu, Pause and High scores screens](https://github.com/rokaN8/racing_game/issues/35) |
 | Songs | Song as data, played by a pure step generator. Four Songs. Crossfade 1.5 s; Retry keeps the Song going; Pause muffles it. | [Four distinct synth Songs](https://github.com/rokaN8/racing_game/issues/36) |
@@ -263,6 +263,7 @@ An HTML overlay over the frozen game. While it's open the HUD is hidden and the 
   - **Panel:** the Track's top 5 at this lap count with this run highlighted; outside the top 5, a dashed "You" row with the gap to #5. Then the Ideal time and how far #1 is off it ("Ideal 1:58.40 · best 1.10 off"), then each Lap's time, the first fastest tagged, then the run's Run stats (see Run stats). R / Y still retry.
   - **Lock:** a pick is ignored for 0.7 s after Finish opens, so a Boost tap (Space / A) at the line can't skip it.
 - **Top 5 rows.** `#n · time · date`, with a **Ghost** tag on #1, and #1's Lap times under it for runs of more than 1 Lap.
+- **Mouse and touch** ([Mouse and touch on the Menu](https://github.com/rokaN8/racing_game/issues/109)). Moving the mouse over an item focuses it (a resting pointer never takes the focus from the keyboard); a click or tap picks it. `‹ ›` on the lap count and the Settings rows adjust, and the Esc hint goes back. A reset still takes two presses. Riding stays keyboard and gamepad. A list too long for the window scrolls, keeping the focused item in view.
 - **Input.** Up/down (arrows, W/S, d-pad or left stick) move; left/right (arrows, A/D, d-pad or stick) set the lap count on Track select and move elsewhere. Enter/Space pick, Esc/Backspace back. Gamepad: A picks, B backs out, Start pauses and resumes. All edge-triggered.
 
 ## Input

@@ -39,7 +39,17 @@ Charted as [Wayfinder: Feature wave 2](https://github.com/rokaN8/racing_game/iss
 17. Key remapping (F4): #90
 18. Grand tour (A6): #91
 
-Everything else below is struck through: cut while charting wave 2, or 🔒 and not unlocked.
+## Third batch
+
+Picked on 2026-12-25, one issue and PR each, in this order:
+
+1. Mouse and touch on the Menu (F7): #109
+2. Song preview (E6): #110
+3. New Year Track with Slick strips (H6, H9): #111
+4. Mutators (B5): #112
+5. Derezz wave (I1): #113
+
+Everything struck through below was cut while charting wave 2, or is 🔒 and not unlocked.
 
 ## A. Racing and modes
 
@@ -62,7 +72,7 @@ Everything else below is struck through: cut while charting wave 2, or 🔒 and 
 - [x] **B2. Perfect landing** [#80] (S). Land within 5° for "Perfect" and a small speed kick. The landing already computes the angle (`Landed · n° off`). 🔒 new handling value.
 - [x] **B3. Rocket start** [#81] (S). Throttle in a short window right at GO gives a kick; throttle held too early stalls. Skill at the line. *Touches:* `main.ts` countdown. 🔒
 - [ ] ~~**B4. Rewind** (M). Hold a button to roll back ~3 s instead of respawning at a far-back Checkpoint. Snapshot `BikeState` every 0.1 s in a ring buffer. In a timed run it costs the same +3 s, so it is no exploit, just less tedious. *Touches:* `main.ts`, `input.ts`, `ghost.ts` (trim the recording).~~ Cut in wave 2: Checkpoint respawn covers it.
-- [ ] ~~**B5. Mutators** (M). Opt-in modifiers with their own score keys: Moon (half airGravity), Glass Track (edges only), No brakes, Always Boost, Narrow (half width), Blackout (edges fade in only near the Bike). `step` already takes the tuning as a parameter, so a Mutator passes an override and `TUNING` itself never changes. 🔒~~ 🔒 not unlocked in wave 2.
+- [ ] **B5. Mutators** [#112] (M). Opt-in modifiers, one at a time, with their own scores: Moon (half airGravity), Always Boost, Narrow (half width), Blackout (only the Track near the Bike shows). `step` already takes the tuning as a parameter, so a Mutator passes an override and `TUNING` itself never changes. No brakes was dropped (only two Tracks need braking), as was Glass Track. 🔒 unlocked in wave 3.
 - [x] **B6. Adaptive difficulty** (S). The handling helps less the better you ride a Track, and more after crashes; the level shows on the HUD and is kept per Track. *Touches:* `difficulty.ts`, `main.ts`, `hud.ts`.
 
 ## C. Look and world
@@ -93,6 +103,7 @@ Everything else below is struck through: cut while charting wave 2, or 🔒 and 
 - [x] **E3. Wind and grip** [#86] (S). Wind rising with speed, a hollow tone while Airborne, a hiss near the Track edge that warns before you go off. Built as gusty wind, a tremolo air tone and rumble-strip pulses from 2 m out. *Touches:* `audio.ts`.
 - [ ] ~~**E4. More Songs** (S each). A Finish sting, a Pause loop, a second Song per Track. Songs are 16-step data. *Touches:* `audio/songs.ts`, `TrackDef`.~~ Cut in wave 2; the new Tracks' Songs come with #76.
 - [ ] ~~**E5. Gamepad-only audio** (S). A gamepad press doesn't unlock Web Audio in Chrome, so pad-only players stay silent (`ponytail:` in `audio.ts`). Show "Press any key or click for sound" once when a pad is the only input. *Touches:* `audio.ts`, `ui/menu.ts`.~~ Cut in wave 2.
+- [ ] **E6. Song preview** [#110] (S). Focusing a Track on Track select fades in its Song. *Touches:* `ui/menu.ts`, `main.ts`.
 
 ## F. Quality of life and platform
 
@@ -102,6 +113,7 @@ Everything else below is struck through: cut while charting wave 2, or 🔒 and 
 - [ ] **F4. Key remapping** [#90] (M). Needs F3. *Touches:* `input.ts`.
 - [ ] ~~**F5. Touch controls** (M). On-screen throttle, brake and Boost with thumb or tilt steering, so it plays on phones; tap targets on the Menu. *Touches:* `input.ts`, `ui/menu.ts`, CSS.~~ Cut in wave 2.
 - [ ] ~~**F6. Installable and offline** (S). A web app manifest and a small service worker caching the build: the game needs no network, so it runs from the home screen offline. Mind Vite's `/racing_game/` base.~~ Cut in wave 2.
+- [x] **F7. Mouse and touch on the Menu** [#109] (S). Hover focuses, a click or tap picks. *Touches:* `menuState.ts`, `ui/menu.ts`, CSS.
 
 ## G. Sharing, without a server
 
@@ -127,13 +139,15 @@ The turtle builder and the shared Track tests make a new Track mostly data (plus
   - [x] **Sleighride** (Christmas; asked for directly, no issue): a Track shaped like a Christmas tree with Loops, Gaps and Tunnels, snow, firs, a sleigh overhead, and Jingle Bells.
   - [x] **Hobgoblin** (Halloween; asked for directly, no issue): a Track shaped like a bedsheet spook with a Loop, a Corkscrew, Gaps and Tunnels, jack-o'-lanterns, bats, a witch overhead, and In the Hall of the Mountain King.
   - [x] **Whiteout** (light theme; asked for directly, no issue): a black Track through a bright world, with a long Corkscrew, a Helix, a Loop, Gaps and Tunnels, hot-air balloons, and a sunny house Song.
+  - [ ] **Midnight** [#111] (New Year): a rain-slick city at midnight with Slick strips, fireworks and Auld Lang Syne.
   - ~~**Sprint**: a 20 s Track for quick 5-Lap runs.~~ Cut in wave 2.
+- [ ] **H9. Slick strips** [#111] (M). Wet stretches where the Bike answers the steering late and drifts, set per Track like Boost pads. 🔒 unlocked in wave 3; ships with Midnight.
 - [ ] ~~**H7. Track editor** (L). A piece-list editor over the turtle builder with a live outline and a "Pilot test" button. 🔒 Out of scope.~~ 🔒 not unlocked in wave 2.
 - [ ] ~~**H8. Seeded Tracks** (L). Build a turtle piece list from a seed, keep only seeds the Pilot rides clean, name it from the seed. Pairs with A7. 🔒 Out of scope (procedural Tracks).~~ 🔒 not unlocked in wave 2.
 
 ## I. Wild ideas
 
-- [ ] ~~**I1. Derezz wave** (M). Survival: a wall of light rides the Track behind you, faster each Lap. It catches you, the run is over; score = Laps survived. Placed with `sampleAt`, so it follows you through the Loops.~~ Cut in wave 2.
+- [ ] **I1. Derezz wave** [#113] (M). Survival: a wall of light rides the Track behind you, faster each Lap. It catches you, or you crash once, and the run is over; score = distance. Placed with `sampleAt`, so it follows you through the Loops.
 - [x] **I2. Data shards** [#88] (M). Glowing pickups along each Track, some in risky spots (top of the Wall-ride, high over a Gap's arc). A score-attack mode, or "12/15 found" per Track. Built as the collection: 10 per Track, placed by hand, no new mode.
 - [ ] ~~**I3. Style score** (M). Points for airtime, tricks (B1), upside-down time, Wall-ride and riding within 0.5 m of the edge, chained into a combo a respawn breaks.~~ Cut in wave 2: needs Air tricks.
 - [ ] ~~**I4. Drafting** (S). Tuck in behind the Ghost for a small speed pull. Only in a mode, since it makes times depend on the Ghost.~~ Cut in wave 2.
