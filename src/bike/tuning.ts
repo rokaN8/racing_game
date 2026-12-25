@@ -7,6 +7,8 @@ export const TUNING = {
   respawnSpeed: 20, penalty: 3,
 };
 export type Tuning = typeof TUNING;
+// The least help adaptive difficulty gives (game-spec → Adaptive difficulty), blended in from the locked values above.
+export const HARDEST = { steerResponse: 5, landingTolerance: 22 };
 
 export const BOOST_PAD_TAIL = 0.3; // s of Boost past a Boost pad's end at the speed it was ridden onto (game-spec → Boost pads)
 // Landing grades (game-spec → Landing grades; ticket #80), on top of the locked values: within PERFECT_ANGLE° of the

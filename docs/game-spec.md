@@ -39,6 +39,7 @@ Still no art or audio files: everything is drawn and synthesised in code.
 | Whiteout | 3.4 km single loop, anticlockwise, no braking: a long Corkscrew off a Boost pad, three Gaps, a Rollercoaster, a Helix down, a Loop, two Tunnels. 6 Checkpoints, ~53 s. The light theme: a black Track through a bright world, with its own Daylight dressing and a sunny house Song. | |
 | Rocket start | Throttle press begun in the last 0.25 s before GO launches at 15 m/s; held from earlier Stalls for 0.5 s. The Pilot always gets one. `TUNING` unchanged. | [Rocket start](https://github.com/rokaN8/racing_game/issues/81) |
 | Landing grades | Perfect ≤5° / Clean ≤20° / Sketchy ≤35°, coloured. A Perfect landing from a Gap Boosts 0.5 s. `TUNING` unchanged. | [Perfect landing and Landing grades](https://github.com/rokaN8/racing_game/issues/80) |
+| Adaptive difficulty | A level per Track, 1–10 on the HUD: up with clean riding, down with every respawn. It relaxes the slide damping and the landing tolerance. `TUNING` unchanged: it is level 1. | see Adaptive difficulty |
 | Grand tour | Every Track in order, one Lap each, one total: each leg a 1-Lap run (its Ghost, its top 5), a banner and the next countdown between legs. Its own top 5 in one key; Medals from the Pilot's 1-Lap times added up. | [Grand tour](https://github.com/rokaN8/racing_game/issues/91) |
 | Settings | One Settings screen, from the Menu and Pause: Music and Sound volume, Reduce motion (Auto / On / Off), Field of view, Quality, FPS counter, Ghost line. Changes apply at once; one guarded key. M still mutes on top. | [Settings](https://github.com/rokaN8/racing_game/issues/89) |
 | Palettes | Primary, secondary and sky per Track. Darks derived in sRGB. Bike, Ghost and HUD stay fixed. | [Per-Track palettes](https://github.com/rokaN8/racing_game/issues/39) |
@@ -379,6 +380,18 @@ Every Track back to back, one Lap each, one total ([Grand tour](https://github.c
 - **Finish** (after leg 10 only): "Grand tour · 10 Tracks", the total, its rank in the tour's top 5 or NEW BEST, the Medal, then the ten leg times (each Track's swatch, the fastest tagged) and the Run stats for the whole tour. The tour counts as one run finished in the Lifetime stats.
 - **Top 5 and Medals:** one localStorage key, `neon-racer.tour.v1`: `[{ time, date, legs }]`, fastest first, an equal time below. No tour Ghost: each leg already races its Track's. The Medals are set as a Track's (see Medals) from `P` = the Pilot's 1-Lap times added up (`tourPilotTime`). Guarded like every key: garbage, a score with another number of legs, or blocked storage reads as none.
 
+## Adaptive difficulty
+
+The Bike's handling helps less the better you ride (`src/difficulty.ts`). Each Track has its own level from 0 (the locked `TUNING`, the most help) to 1 (`HARDEST` in `src/bike/tuning.ts`), shown on the HUD as **Difficulty 1–10**, bottom left above the speed.
+
+- **What changes**, blended between the two ends:
+  - `steerResponse` 10 → 5: the Bike settles sideways half as fast, so it answers the steering later and an unsteered turn drags it out up to twice as fast. `steerRate` rises to match (12 → 24), so `steerRate × steerResponse` stays 120 and full steer holds the same turns at every level (see Design rules → Turns).
+  - `landingTolerance` 35° → 22°: most Sketchy landings become crashes. Hang Time's Pilot lands 21° off, which sets the limit.
+- **What doesn't:** speed, Boost, Cornering pull and the penalty, so times, Ghosts and Medals compare across levels. The Pilot Ghost always rides `TUNING`.
+- **How it moves:** +0.1 per clean Lap, shared out over its Checkpoints as they are passed; −0.2 per respawn (the R key's too), and the first Checkpoint after one earns nothing. So it settles near one crash every two Laps. It changes during the run, in every mode, Grand tour legs included. A Track never ridden starts at 0.3 (shown as 4).
+- **Checks** (`test/difficulty.test.ts`, every Track): at the hardest the Pilot still rides a clean Lap in the same time, and a late, on/off steering rider crashes more than with the most help.
+- **Storage:** one localStorage key, `neon-racer.difficulty.v1`: `{ <trackId>: level }`, written at each change. Guarded like every key: blocked, missing or garbage reads as never ridden, a bad entry is skipped. Reset times leaves it.
+
 ## Settings
 
 One screen of settings ([Settings](https://github.com/rokaN8/racing_game/issues/89), `src/settings.ts`), opened from the Menu (Play · Stats · Settings · Controls) or Pause (Resume · Settings · Restart · Quit to Menu). Back returns to whichever opened it.
@@ -455,6 +468,7 @@ Every Track has a rival from the first run ([#61](https://github.com/rokaN8/raci
 - **Lifetime stats:** `neon-racer.stats.v1`, see Run stats.
 - **Data shards:** `neon-racer.shards.v1`, see Data shards.
 - **Settings:** `neon-racer.settings.v1`, see Settings.
+- **Adaptive difficulty:** `neon-racer.difficulty.v1`, see Adaptive difficulty.
 - **Grand tour:** `neon-racer.tour.v1`, see Grand tour.
 - **Guarding.** Every read and write is guarded. Garbage loads as empty, and the game runs with storage blocked: blocked or missing localStorage keeps the times in memory, and a blocked, missing, failing or hung IndexedDB (it fails in several ways, by browser) keeps the Ghosts in memory.
 - **Ghost module.** `createGhost(storage, { id, L, cpS }, laps, now, ghostStore)`, one instance per Track and lap count, built at boot. It exposes `scores` (the HUD best is `scores[0].time`), `load()` to fetch its Ghost (once), `clear()` for resets, `restart()`, which is today's `reset()` (retry) renamed, `liveGap(bike)` for the live gap (a binary search over the running max of the Ghost's distances), `idealTime` (the best Sectors added up; null with none, or while above #1), and `needsPilot` / `setPilot()` for the Pilot Ghost.
@@ -569,6 +583,7 @@ src/
   ghost.ts                   # per Track: top 5 + Ghost + best Sectors in one key, migration; the Pilot Ghost's run
   stats.ts                   # Run stats counted per physics step; Lifetime stats, banked into one key
   shards.ts                  # Data shards: positions, the pickup check, found shards in one key
+  difficulty.ts              # Adaptive difficulty: the level per Track, its handling, its key
   settings.ts                # Settings: rows, stepping, their key
   tour.ts                    # Grand tour: its top 5, its key, the Pilot's tour time
   pilot.ts                   # headless pilots: steer to centre, brake for turns, Air control onto the flight path

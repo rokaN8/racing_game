@@ -1,6 +1,6 @@
 // In-race HUD, plain HTML over the canvas (markup and styles in index.html). Top left: the run clock (penalties
 // included), the gap to the Ghost under it, then the current Lap time and the best run. Top right: the Lap counter,
-// flagged on the final Lap, then the minimap. Bottom left: speed and the Boost meter. Bottom right: the Attitude
+// flagged on the final Lap, then the minimap. Bottom left: the difficulty, speed and the Boost meter. Bottom right: the Attitude
 // indicator while Airborne. Very top right: frames per second. Centre: the countdown, GO and the Lap banner. Each
 // field is written only when its text changes.
 import { Vector3, type Quaternion } from 'three';
@@ -20,7 +20,7 @@ const $ = (id: string) => document.getElementById(id)!;
 const hud = $('hud'), center = $('center');
 const f = {
   time: $('h-time'), split: $('h-split'), lapTime: $('h-laptime'), best: $('h-best'),
-  lap: $('h-lap'), laps: $('h-laps'), lapUnit: $('h-lapk'), final: $('h-final'), speed: $('h-speed'), meter: $('h-meter'), boost: $('h-boost'), fps: $('h-fps'),
+  lap: $('h-lap'), laps: $('h-laps'), lapUnit: $('h-lapk'), final: $('h-final'), speed: $('h-speed'), meter: $('h-meter'), boost: $('h-boost'), level: $('h-level'), fps: $('h-fps'),
 };
 const shown = new Map<HTMLElement, string>();
 const put = (el: HTMLElement, text: string, html = false) => {
@@ -46,8 +46,8 @@ function countFrame() {
 
 // liveGap: the live gap to the Ghost, or null without one (or one saved before live gaps)
 export interface RunHud { time: number; lap: number; laps: number; best: number | null; liveGap: number | null; unit?: 'Lap' | 'Leg' } // Leg: the Grand tour
-// split: a Checkpoint's split against the Ghost, while it shows
-export function drawHud(st: BikeState, q: Quaternion, split: number | null, run: RunHud) {
+// split: a Checkpoint's split against the Ghost, while it shows; level: the difficulty, 1 to 10
+export function drawHud(st: BikeState, q: Quaternion, split: number | null, run: RunHud, level: number) {
   countFrame();
   flag('laps', run.laps > 1 ? 'multi' : 'single');
   flag('final', run.laps > 1 && run.lap >= run.laps ? '1' : '');
@@ -60,6 +60,8 @@ export function drawHud(st: BikeState, q: Quaternion, split: number | null, run:
   put(f.laps, `/${run.laps}`);
   put(f.lapUnit, run.unit ?? 'Lap'); put(f.final, `Final ${(run.unit ?? 'Lap').toLowerCase()}`);
   put(f.speed, String(Math.round(st.mode === 'track' ? Math.abs(st.speed) : st.vel.length())));
+
+  put(f.level, String(level));
 
   // Boost meter: drains while Boosting, refills over the cooldown, full when ready.
   const { boostDuration: D, boostCooldown: C } = TUNING;

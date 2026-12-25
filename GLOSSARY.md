@@ -36,6 +36,8 @@
 
 **Light trail** — Glowing ribbon left behind the Bike: cyan, red where it was laid while Boosting. Purely visual; no collision.
 
+**Difficulty** — How little the Bike's handling helps, 1 to 10, shown on the HUD and kept per Track. It climbs as you ride clean and drops when you crash or leave the Track. Harder means the Bike slides more before it settles and landings must be straighter; its speed never changes.
+
 **Checkpoint** — Fixed point on the Track. Leaving the Track (e.g. missing a Gap) respawns the Bike at the last Checkpoint passed, with a time penalty.
 
 **Boost** — Player-triggered burst of speed. The camera's view widens while it lasts.

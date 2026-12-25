@@ -57,6 +57,7 @@
       #hud .speedo { left: 28px; bottom: 26px; }
       #h-speed { font-size: clamp(46px, 5vw, 66px); }
       #hud .unit { margin-left: 8px; font-size: 14px; font-weight: 600; letter-spacing: .12em; opacity: .75; text-shadow: none; }
+      #hud .level { margin-bottom: 8px; font-size: 13px; font-weight: 600; } #hud .level .k { display: inline; } #h-level { font-size: 18px; color: var(--ink); }
       #hud .boostrow { display: flex; align-items: baseline; gap: 10px; margin-top: 12px; }
       #hud .boostrow .k { display: inline; }
       #h-boost { font-size: 13px; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; color: var(--ink); }
@@ -243,6 +244,7 @@
         <canvas id="minimap" width="320" height="220"></canvas>
       </div>
       <div class="speedo">
+        <div class="level"><span class="k">Difficulty</span> <b id="h-level">1</b>/10</div>
         <b class="num" id="h-speed">0</b><span class="unit">m/s</span>
         <div class="boostrow"><span class="k">Boost</span><span id="h-boost">ready</span></div>
         <div id="h-meter"><i></i></div>

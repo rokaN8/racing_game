@@ -1,6 +1,5 @@
 import { Vector3, WebGLRenderer } from 'three';
 import { launchAtGo, newState, respawn, step } from './bike/physics';
-import { TUNING } from './bike/tuning';
 import { bar, beat, isMuted, setMusic, setReact, setVolumes, sfx, updateEngine, updateWind } from './audio';
 import { layerOn } from './audio/react';
 import { MENU_SONG } from './audio/songs';
@@ -8,6 +7,7 @@ import { ghostPass } from './audio/wind';
 import { createChaseCamera } from './camera';
 import { createGhost, migrateOldGhost, pilotRun, type Recording } from './ghost';
 import { openGhostStore } from './ghostStore';
+import { createDifficulty, shownLevel } from './difficulty';
 import { drawCenter, drawHud, drawMap, lapBanner, legBanner } from './hud';
 import { onGhostLine, onRespawn, readInput, rumble, stopRumble } from './input';
 import { createGhostLine, ghostLineOn, toggleGhostLine } from './render/ghostLine';
@@ -46,6 +46,7 @@ const worlds = TRACKS.map(track => {
   return { track, T, shardAt, ...createScene(T, track.palette, track.name, shardAt, track.dressing), ghosts, outline, pilots: {} as Record<number, Generator<void, Recording>> };
 });
 let w = worlds[0], laps = DEFAULT_LAPS;
+const difficulty = createDifficulty(storage, w.track.id); // docs/game-spec.md → Adaptive difficulty
 // Data shards (docs/game-spec.md → Data shards): found per Track id, saved the moment one is touched.
 const found = loadFound(storage);
 const foundOn = (id: string) => (found[id] ??= new Set());
@@ -133,7 +134,7 @@ const again = () => (touring() ? startTour() : retry()); // Retry and Restart: a
 // keep: the Grand tour's next leg, so the run's stats carry on rather than being banked.
 function retry(keep = false) {
   if (!keep) bankRun(false);
-  Object.assign(st, newState(w.T)); runStats.reset(st, keep);
+  Object.assign(st, newState(w.T)); runStats.reset(st, keep); difficulty.start(w.track.id);
   ghost().restart();
   w.trail.update(st.pos, st.quat, true, false);
   phase = 'countdown'; countT = COUNTDOWN; heldFor = null; split = null; liveGap = null; liveGapT = 0; bannerT = 0; lapsShown = 0; snap = true; wreckT = 0;
@@ -200,7 +201,7 @@ addEventListener('blur', pause);
 
 onRespawn(() => {
   if (menu.screen === 'finish') { again(); menu.close(); }
-  else if (!menu.screen && phase === 'racing') respawn(st, w.T, TUNING, 'Respawn');
+  else if (!menu.screen && phase === 'racing') respawn(st, w.T, difficulty.tuning, 'Respawn');
 });
 
 // Fixed 120 Hz physics; render smooths orientation only.
@@ -233,7 +234,7 @@ renderer.setAnimationLoop(now => {
   if (!frozen) buildPilot(phase === 'racing' ? Infinity : 4); // done by GO on any sane machine; if not, finished outright
   if (phase !== 'racing' || frozen || wreckT > 0) acc = 0; // nothing piles up to catch up on at GO, on Resume or after a crash
   while (acc >= DT) {
-    step(st, inp, TUNING, w.T, DT); acc -= DT; runStats.step(st, DT);
+    step(st, inp, difficulty.tuning, w.T, DT); acc -= DT; runStats.step(st, DT); difficulty.step(st, w.T.cpS.length);
     const got = touchedShard(st.pos, w.shardAt, foundOn(w.track.id));
     if (got !== null) {
       foundOn(w.track.id).add(got); saveFound(storage, found);
@@ -273,7 +274,7 @@ renderer.setAnimationLoop(now => {
   else if (was.mode === 'air' && st.mode === 'track') { // landing grades (docs/game-spec.md → Landing grades)
     sfx.land();
     if (st.landGrade === 'perfect') { sfx.perfect(); buzz(0, 0.6, 40); buzz(0, 0.6, 40, 90); }
-    else { if (st.landGrade === 'sketchy') { sfx.sketchy(); hit = 'sketchy'; } buzz(0.25 + 0.75 * Math.min(1, st.landOff / TUNING.landingTolerance), 0.3, 120); }
+    else { if (st.landGrade === 'sketchy') { sfx.sketchy(); hit = 'sketchy'; } buzz(0.25 + 0.75 * Math.min(1, st.landOff / difficulty.tuning.landingTolerance), 0.3, 120); }
     msgEl.classList.remove('pop'); void msgEl.offsetWidth; msgEl.classList.add('pop'); // replay the pop
   }
   was = { mode: st.mode, respawns: st.respawns, lastCP: st.lastCP, laps: st.laps, boostT: st.boostT, padHits: st.padHits };
@@ -315,7 +316,7 @@ renderer.setAnimationLoop(now => {
   const run = ghost().run;
   drawHud(st, shownQuat, splitT > 0 ? split : null, tour
     ? { time: tourSoFar() + sum(run) + st.lapTime, lap: tour.leg + 1, laps: worlds.length, best: ghost().bestTime, liveGap, unit: 'Leg' }
-    : { time: sum(run) + st.lapTime, lap: run.length + 1, laps, best: ghost().bestTime, liveGap });
+    : { time: sum(run) + st.lapTime, lap: run.length + 1, laps, best: ghost().bestTime, liveGap }, shownLevel(difficulty.level));
   w.ghostBike.visible = phase !== 'countdown' && ghost().pose(w.ghostBike.position, w.ghostBike.quaternion);
   if (!frozen) drawMap(w.outline, st.pos, w.ghostBike.visible ? w.ghostBike.position : null);
   if (phase === 'finished') finishCam(st, frame, reduced()); // docs/game-spec.md → Finish cam

@@ -4,7 +4,7 @@
 import { MathUtils } from 'three';
 import type { Track } from './track/bake';
 import { cornerPull, step, type BikeState, type Input } from './bike/physics';
-import { TUNING } from './bike/tuning';
+import { TUNING, type Tuning } from './bike/tuning';
 
 export const DT = 1 / 120;
 export const NONE: Input = { throttle: 0, brake: 0, steer: 0, pitch: 0, boost: false };
@@ -23,29 +23,30 @@ export function gapsOf(T: Track) {
   return gaps;
 }
 
-export function createPilot(T: Track) {
+// P: the handling it rides with; the locked values, unless a check rides a harder difficulty.
+export function createPilot(T: Track, P: Tuning = TUNING) {
   const gaps = gapsOf(T);
 
   // Cancel the Cornering pull and steer back to the centre line.
   const steerToCentre = (st: BikeState) => {
-    const target = -st.d - cornerPull(T, st.s, st.speed, TUNING) / TUNING.steerResponse; // wanted latVel, minus the pull's share
-    return MathUtils.clamp(target / (TUNING.steerRate * Math.max(0.1, Math.min(1, Math.abs(st.speed) / 10))), -1, 1);
+    const target = -st.d - cornerPull(T, st.s, st.speed, P) / P.steerResponse; // wanted latVel, minus the pull's share
+    return MathUtils.clamp(target / (P.steerRate * Math.max(0.1, Math.min(1, Math.abs(st.speed) / 10))), -1, 1);
   };
 
   // The fastest the Bike may go here: every turn in the next 200 m stays reachable, braking at 85% of brake, and is
   // taken at 85% of the speed full steer can hold (speed² × pull per speed² ≤ steerRate × steerResponse).
   // ponytail: cached per sample, read at the sample just ahead (the turns up to a sample closer, so on the safe side):
   // the 200 m scan every step made a 5-Lap run cost over a second, too slow to build the Pilot Ghost in the game.
-  const HOLD = TUNING.steerRate * TUNING.steerResponse, safe: number[] = [];
+  const HOLD = P.steerRate * P.steerResponse, safe: number[] = [];
   function safeSpeed(s: number) {
     const i = Math.ceil(s / T.ds) % T.N;
     if (safe[i] !== undefined) return safe[i];
     let v = Infinity;
     for (let ds = 0; ds < 200; ds += 2) {
-      const k = Math.abs(cornerPull(T, i * T.ds + ds, 1, TUNING));
+      const k = Math.abs(cornerPull(T, i * T.ds + ds, 1, P));
       if (k < 1e-5) continue;
       const vt = 0.85 * Math.sqrt(HOLD / k);
-      v = Math.min(v, Math.sqrt(vt * vt + 2 * 0.85 * TUNING.brake * ds));
+      v = Math.min(v, Math.sqrt(vt * vt + 2 * 0.85 * P.brake * ds));
     }
     return (safe[i] = v);
   }
@@ -67,7 +68,7 @@ export function createPilot(T: Track) {
     const events: RideEvent[] = [];
     for (let i = 0; i < 120 * 90 && !done(st); i++) {
       const mode = st.mode, respawns = st.respawns, lapTime = st.lapTime;
-      step(st, pilot(st, o), TUNING, T, DT);
+      step(st, pilot(st, o), P, T, DT);
       const e = { s: st.s, msg: st.msg, lapTimeJump: st.lapTime - lapTime };
       if (st.respawns > respawns) events.push({ kind: 'respawn', ...e });
       else if (st.mode !== mode) events.push({ kind: st.mode === 'air' ? 'launch' : 'land', ...e });
