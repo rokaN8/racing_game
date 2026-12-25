@@ -94,7 +94,7 @@ export function createMenu(root: HTMLElement, tracks: MenuTrack[], onEffect: (e:
   const tourBest = () => tour.scores()[0]?.time ?? null;
   const tourTop5 = (mark: number | null = null) => {
     const sc = tour.scores();
-    if (!sc.length) return '<p class="none">No tours yet. Ride all seven Tracks back to back, one Lap each.</p>';
+    if (!sc.length) return `<p class="none">No tours yet. Ride all ${n} Tracks back to back, one Lap each.</p>`;
     return `<ol class="top">${sc.map((x, k) => `<li class="${k + 1 === mark ? 'me' : ''}"><span>#${k + 1}</span><b>${fmt(x.time)}</b><small>${date(x.date)}</small></li>`
       + (k === 0 ? `<li class="laps"><small>${x.legs.map(fmt).join(' · ')}</small></li>` : '')).join('')}</ol>`;
   };

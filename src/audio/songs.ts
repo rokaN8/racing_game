@@ -5,6 +5,7 @@
 //   bass:  r = root, o = root an octave up, f = the fifth
 //   arp:   0-3 = that chord tone, h = the lowest chord tone an octave up
 //   drums: x = hit
+//   tune:  a note in ABC notation (C-B from middle C, c-b the octave above); one pattern per bar of the Song
 export interface Song {
   bpm: number;
   echo: number; // feedback of the dotted-8th delay on the arp
@@ -12,12 +13,15 @@ export interface Song {
   bass: { pat: string; wave: OscillatorType; cutoff: number; vol: number; len: number }; // len in steps
   pad: { wave: OscillatorType; cutoff: number; vol: number; attack: number };          // the chord, once per bar
   arp: { pat: string; wave: OscillatorType; cutoff: number; vol: number; len: number; oct: number };
+  tune?: { bars: string[]; wave: OscillatorType; cutoff: number; vol: number; len: number }; // a written melody, played as a music box
   drums: { kick: string; snare: string; hat: string; vol: number };
 }
 
 export type Note =
-  | { voice: 'bass' | 'pad' | 'arp'; midi: number }
+  | { voice: 'bass' | 'pad' | 'arp' | 'tune'; midi: number }
   | { voice: 'kick' | 'snare' | 'hat' };
+
+const ABC: Record<string, number> = { C: 60, D: 62, E: 64, F: 65, G: 67, A: 69, B: 71, c: 72, d: 74, e: 76, f: 77, g: 79, a: 81, b: 83 };
 
 // The notes a Song plays at step n (counted from the Song's start). Pure: same input, same notes.
 export function stepEvents(song: Song, n: number): Note[] {
@@ -27,6 +31,8 @@ export function stepEvents(song: Song, n: number): Note[] {
   if (s === 0) for (const midi of chord) notes.push({ voice: 'pad', midi });
   const a = song.arp.pat[s];
   if (a !== '.') notes.push({ voice: 'arp', midi: (a === 'h' ? chord[0] + 12 : chord[+a]) + song.arp.oct });
+  const m = song.tune?.bars[Math.floor(n / 16) % song.tune.bars.length][s] ?? '.';
+  if (m !== '.') notes.push({ voice: 'tune', midi: ABC[m] });
   for (const voice of ['kick', 'snare', 'hat'] as const) if (song.drums[voice][s] === 'x') notes.push({ voice });
   return notes;
 }

@@ -123,6 +123,7 @@ The turtle builder and the shared Track tests make a new Track mostly data (plus
   - [x] **Vertigo** [#77] (Climb): a helix up a 150 m tower, a long Gap off the top, a spiral back down.
   - ~~**Overclock** (Speed): a long, fast Track with three Boost pads chained, sweepers that hold flat out but not Boosted: Boost management.~~ Cut in wave 2.
   - [x] **Knot** [#79]: crosses itself five times, with tunnels and a Corkscrew round its own straight.
+  - [x] **Sleighride** (Christmas; asked for directly, no issue): a Track shaped like a Christmas tree with Loops, Gaps and Tunnels, snow, firs, a sleigh overhead, and Jingle Bells.
   - ~~**Sprint**: a 20 s Track for quick 5-Lap runs.~~ Cut in wave 2.
 - [ ] ~~**H7. Track editor** (L). A piece-list editor over the turtle builder with a live outline and a "Pilot test" button. 🔒 Out of scope.~~ 🔒 not unlocked in wave 2.
 - [ ] ~~**H8. Seeded Tracks** (L). Build a turtle piece list from a seed, keep only seeds the Pilot rides clean, name it from the seed. Pairs with A7. 🔒 Out of scope (procedural Tracks).~~ 🔒 not unlocked in wave 2.

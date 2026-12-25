@@ -80,6 +80,8 @@
 
 **Trackside scenery** — The neon landmarks round a Track, off the deck: light towers by the Loops and Corkscrews, a beacon tower by each Checkpoint, a holo-board with the Track's name by the start. Looks only.
 
+**Christmas dressing** — What a festive Track (Sleighride) wears on top of its scenery: firs, fairy lights along the edges, candy-cane Tunnel rings, falling snow and a sleigh circling overhead. Looks only.
+
 **Rung ripple** — The rungs lighting up block by block ahead of the Bike in time with the Song, once a bar.
 
 **Ghost line** — Your Ghost's path drawn faintly as dots on the Track ahead of you, showing the line it took. Optional; only for a Ghost of your own.
@@ -102,4 +104,4 @@
 
 **Pause** — Stopping a run mid-Lap, with the choice to resume, restart or quit to the Menu.
 
-**Song** — A looping piece of background music. Each Track has its own, and so does the Menu.
+**Song** — A looping piece of background music. Each Track has its own, and so does the Menu. Most are chords and patterns; one may also carry a written melody, its **tune**.

@@ -27,6 +27,8 @@ describe('Songs', () => {
     const valid = { bass: /^[rof.]{16}$/, arp: /^[0-3h.]{16}$/, drum: /^[x.]{16}$/ };
     expect(song.bass.pat).toMatch(valid.bass);
     expect(song.arp.pat).toMatch(valid.arp);
+    if (song.tune) expect(song.tune.bars).toHaveLength(song.bars.length); // the melody and its chords loop together
+    for (const b of song.tune?.bars ?? []) expect(b).toMatch(/^[A-Ga-g.]{16}$/);
     for (const d of [song.drums.kick, song.drums.snare, song.drums.hat]) expect(d).toMatch(valid.drum);
     for (let n = 0; n < 16 * song.bars.length; n++)
       for (const note of stepEvents(song, n)) if ('midi' in note) expect(Number.isFinite(note.midi), `step ${n} ${note.voice}`).toBe(true);

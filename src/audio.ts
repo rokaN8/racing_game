@@ -129,6 +129,11 @@ function sound(p: Player, note: Note, t: number) {
     case 'bass': { const v = song.bass; return voice(hz(note.midi), t, step * v.len, v.wave, v.vol, v.cutoff, 0.005, p.bus); }
     case 'pad': { const v = song.pad; return voice(hz(note.midi), t, step * 16, v.wave, v.vol, v.cutoff, v.attack, p.bus); }
     case 'arp': { const v = song.arp; return voice(hz(note.midi), t, step * v.len, v.wave, v.vol, Math.min(18000, v.cutoff * mix.arpOpen), 0.003, p.echo); }
+    case 'tune': { // a music box: the note, and a short quiet chime two octaves up
+      const v = song.tune!, f = hz(note.midi);
+      voice(f * 4, t, step * 1.5, 'sine', v.vol * 0.25, 12000, 0.002, p.echo);
+      return voice(f, t, step * v.len, v.wave, v.vol, v.cutoff, 0.004, p.echo);
+    }
     case 'kick': return kick(t, 0.6 * dv, p.drums);
     case 'snare': return hit(t, 0.18, 1500, 0.35 * dv, p.drums);
     case 'hat': return hit(t, 0.04, 7000, 0.12 * dv, p.drums);
