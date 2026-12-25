@@ -20,7 +20,7 @@ const $ = (id: string) => document.getElementById(id)!;
 const hud = $('hud'), center = $('center');
 const f = {
   time: $('h-time'), split: $('h-split'), lapTime: $('h-laptime'), best: $('h-best'),
-  lap: $('h-lap'), laps: $('h-laps'), lapUnit: $('h-lapk'), final: $('h-final'), speed: $('h-speed'), meter: $('h-meter'), boost: $('h-boost'), level: $('h-level'), fps: $('h-fps'),
+  lap: $('h-lap'), laps: $('h-laps'), lapUnit: $('h-lapk'), final: $('h-final'), speed: $('h-speed'), meter: $('h-meter'), boost: $('h-boost'), level: $('h-level'), mutator: $('h-mutator'), fps: $('h-fps'),
 };
 const shown = new Map<HTMLElement, string>();
 const put = (el: HTMLElement, text: string, html = false) => {
@@ -45,7 +45,7 @@ function countFrame() {
 }
 
 // liveGap: the live gap to the Ghost, or null without one (or one saved before live gaps)
-export interface RunHud { time: number; lap: number; laps: number; best: number | null; liveGap: number | null; unit?: 'Lap' | 'Leg' } // Leg: the Grand tour
+export interface RunHud { time: number; lap: number; laps: number; best: number | null; liveGap: number | null; unit?: 'Lap' | 'Leg'; mutator?: string } // Leg: the Grand tour
 // split: a Checkpoint's split against the Ghost, while it shows; level: the difficulty, 1 to 10
 export function drawHud(st: BikeState, q: Quaternion, split: number | null, run: RunHud, level: number) {
   countFrame();
@@ -61,11 +61,11 @@ export function drawHud(st: BikeState, q: Quaternion, split: number | null, run:
   put(f.lapUnit, run.unit ?? 'Lap'); put(f.final, `Final ${(run.unit ?? 'Lap').toLowerCase()}`);
   put(f.speed, String(Math.round(st.mode === 'track' ? Math.abs(st.speed) : st.vel.length())));
 
-  put(f.level, String(level));
+  put(f.level, String(level)); put(f.mutator, run.mutator ?? '');
 
   // Boost meter: drains while Boosting, refills over the cooldown, full when ready.
   const { boostDuration: D, boostCooldown: C } = TUNING;
-  const [state, fill] = st.boostT > 0 ? ['on', st.boostT / Math.max(D, st.boostLen)] : st.boostCD > 0 ? ['charging', 1 - st.boostCD / C] : ['ready', 1];
+  const [state, fill] = st.boostT > 0 ? ['on', st.boostT === Infinity ? 1 : st.boostT / Math.max(D, st.boostLen)] : st.boostCD > 0 ? ['charging', 1 - st.boostCD / C] : ['ready', 1];
   flag('boost', state as string);
   f.meter.style.setProperty('--fill', Math.min(1, Math.max(0, fill as number)).toFixed(3));
   put(f.boost, state === 'on' ? 'active' : state as string);

@@ -1,17 +1,18 @@
 // The Menu, Pause and Finish screens as a pure state machine (docs/game-spec.md → Screens). No DOM: ui/menu.ts draws it
 // and feeds it input; main.ts carries out the effects it returns.
+import { stepMutator, type MutatorId } from '../mutators';
 import { SETTING_ROWS, type SettingRow } from '../settings';
 
 export type Screen = 'menu' | 'select' | 'reset' | 'controls' | 'stats' | 'settings' | 'pause' | 'finish';
 export type Item =
   | 'play' | 'stats' | 'settings' | 'controls'            // Menu (Settings also on Pause)
   | { setting: SettingRow } | 'resetSettings'            // Settings (← → step a row)
-  | { track: number } | 'tour' | 'reset'                   // Track select (← → set the lap count; the Grand tour is 1 Lap a leg)
+  | { track: number } | 'tour' | 'mutator' | 'reset'       // Track select (← → set the lap count, or the Mutator on its row; the Grand tour is 1 Lap a leg)
   | { reset: number | 'all' | 'tour' }                     // Reset times
   | 'resume' | 'restart' | 'quit'                          // Pause
   | 'retry' | 'select' | 'menu';                           // Finish
 // What the game must do. 'endRun' resets the run before another screen shows; the others close the overlay.
-export type Effect = { start: number | 'tour'; laps: number } | 'restart' | 'resume' | 'endRun' | { reset: number | 'all' | 'tour' }
+export type Effect = { start: number | 'tour'; laps: number; mutator?: MutatorId } | 'restart' | 'resume' | 'endRun' | { reset: number | 'all' | 'tour' }
   | { setting: SettingRow; dir: -1 | 1 } | 'resetSettings';
 export type Action =
   | { type: 'open'; screen: Screen } | { type: 'move'; dir: -1 | 1 } | { type: 'adjust'; dir: -1 | 1 }
@@ -24,6 +25,7 @@ export interface MenuState {
   lastFocus: Partial<Record<Screen, number>>; // so coming back to a screen restores its focus
   track: number;          // the last-raced Track (trackCount: the Grand tour): Track select starts on it
   laps: number;           // Laps per run, set with ← → on Track select
+  mutator: MutatorId | null; // the Mutator on for the next run, or null; the Grand tour ignores it
   armed: number;          // Reset times: the item waiting for its second press, or -1
   armedT: number;         // seconds left to press it again
   cleared: number | 'all' | 'tour' | 'settings' | null; // the last reset carried out, shown for CLEARED_TIME
@@ -35,14 +37,14 @@ export interface MenuState {
 export const ARM_TIME = 3, CLEARED_TIME = 2.5, FINISH_LOCK = 0.7;
 export const LAP_OPTIONS = [1, 3, 5], DEFAULT_LAPS = 3;
 export const initialMenu = (): MenuState => ({
-  screen: null, focus: 0, lastFocus: {}, track: 0, laps: DEFAULT_LAPS, armed: -1, armedT: 0, cleared: null, clearedT: 0, lockT: 0, settingsFrom: 'menu',
+  screen: null, focus: 0, lastFocus: {}, track: 0, laps: DEFAULT_LAPS, mutator: null, armed: -1, armedT: 0, cleared: null, clearedT: 0, lockT: 0, settingsFrom: 'menu',
 });
 
 export function itemsFor(screen: Screen | null, trackCount: number): Item[] {
   const tracks = Array.from({ length: trackCount }, (_, i) => i);
   switch (screen) {
     case 'menu': return ['play', 'stats', 'settings', 'controls'];
-    case 'select': return [...tracks.map(track => ({ track })), 'tour', 'reset'];
+    case 'select': return [...tracks.map(track => ({ track })), 'tour', 'mutator', 'reset'];
     case 'reset': return [...tracks.map(reset => ({ reset })), { reset: 'tour' }, { reset: 'all' }];
     case 'pause': return ['resume', 'settings', 'restart', 'quit'];
     case 'settings': return [...SETTING_ROWS.map(setting => ({ setting })), 'resetSettings'];
@@ -77,6 +79,7 @@ export function reduce(s: MenuState, a: Action, trackCount: number): [MenuState,
       const it = itemsFor(s.screen, trackCount)[s.focus];
       if (s.screen === 'settings' && typeof it === 'object' && 'setting' in it) return [{ ...s, armed: -1 }, { setting: it.setting, dir: a.dir }];
       if (s.screen !== 'select') return reduce(s, { type: 'move', dir: a.dir }, trackCount);
+      if (it === 'mutator') return [{ ...s, mutator: stepMutator(s.mutator, a.dir) }, null];
       return [{ ...s, laps: step(s.laps, a.dir) }, null];
     }
     case 'move': {
@@ -87,15 +90,16 @@ export function reduce(s: MenuState, a: Action, trackCount: number): [MenuState,
       return [a.index === s.focus || !itemsFor(s.screen, trackCount)[a.index] ? s : { ...s, focus: a.index, armed: -1 }, null];
     case 'back':
       if (s.screen === 'pause') return [close(s), 'resume'];
-      if (s.screen === 'reset') return [{ ...open(s, 'select'), focus: trackCount + 1 }, null]; // back onto "Reset times"
+      if (s.screen === 'reset') return [{ ...open(s, 'select'), focus: trackCount + 2 }, null]; // back onto "Reset times"
       if (s.screen === 'select' || s.screen === 'controls' || s.screen === 'stats') return [open(s, 'menu'), null];
       if (s.screen === 'settings') return [open(s, s.settingsFrom), null];
       return [s, null]; // Menu and Finish have nowhere to go back to
     case 'pick': {
       const it = itemsFor(s.screen, trackCount)[s.focus];
       if (it === undefined || (s.screen === 'finish' && s.lockT > 0)) return [s, null];
-      if (typeof it === 'object' && 'track' in it) return [{ ...close(s), track: it.track }, { start: it.track, laps: s.laps }];
+      if (typeof it === 'object' && 'track' in it) return [{ ...close(s), track: it.track }, { start: it.track, laps: s.laps, mutator: s.mutator ?? undefined }];
       if (it === 'tour') return [{ ...close(s), track: trackCount }, { start: 'tour', laps: 1 }];
+      if (it === 'mutator') return [{ ...s, mutator: stepMutator(s.mutator, 1) }, null];
       if (typeof it === 'object' && 'setting' in it) return [s, { setting: it.setting, dir: 1 }]; // Enter steps forward
       if (it === 'resetSettings') { // like a reset: the first press arms it, a second within ARM_TIME carries it out
         if (s.armed !== s.focus) return [{ ...s, armed: s.focus, armedT: ARM_TIME, cleared: null, clearedT: 0 }, null];

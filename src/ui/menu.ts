@@ -4,6 +4,7 @@
 import type { Score } from '../ghost';
 import { clock } from '../hud';
 import type { SettingRow } from '../settings';
+import { MUTATORS, type MutatorId } from '../mutators';
 import type { RunStats, Totals } from '../stats';
 import type { TourScore } from '../tour';
 import { drawOutline, type Outline } from './outline';
@@ -15,8 +16,8 @@ import {
 // colors: also the swatch and band
 export interface MenuTrack extends Outline {
   name: string; kind: string;
-  scores: (laps: number) => readonly Score[];
-  ideal: (laps: number) => number | null; // the Ideal time, null while hidden
+  scores: (laps: number, mutator: MutatorId | null) => readonly Score[];
+  ideal: (laps: number, mutator: MutatorId | null) => number | null; // the Ideal time, null while hidden
   pilotTimes: Record<number, number>;     // the Pilot's run time per lap count: the Medals' reference
   shards: () => { found: number; total: number }; // Data shards found on it, of how many
 }
@@ -67,11 +68,11 @@ export function createMenu(root: HTMLElement, tracks: MenuTrack[], onEffect: (e:
   };
 
   const swatch = (t: MenuTrack) => `<i class="sw" style="${palette(t)}"></i>`;
-  // At the current lap count: a Track's #1 time (null with none) and the Pilot's run time, which the Medals are set from.
-  const best = (t: MenuTrack) => t.scores(s.laps)[0]?.time ?? null, pilotTime = (t: MenuTrack) => t.pilotTimes[s.laps];
+  // At the current lap count and Mutator: a Track's #1 time (null with none) and the Pilot's run time, which the Medals are set from.
+  const scores = (t: MenuTrack) => t.scores(s.laps, s.mutator), best = (t: MenuTrack) => scores(t)[0]?.time ?? null, pilotTime = (t: MenuTrack) => t.pilotTimes[s.laps];
   // A Track's top 5 at the current lap count, `mark` highlighted; #1 carries the Ghost tag and, past 1 Lap, its splits.
   const top5 = (t: MenuTrack, mark: number | null = null) => {
-    const sc = t.scores(s.laps);
+    const sc = scores(t);
     if (!sc.length) return '<p class="none">No times yet. Beat the Pilot: your fastest run becomes your Ghost.</p>';
     return `<ol class="top">${sc.map((x, k) =>
       `<li class="${k + 1 === mark ? 'me' : ''}"><span>#${k + 1}</span><b>${fmt(x.time)}</b><small>${date(x.date)}</small>${k === 0 ? '<em>Ghost</em>' : ''}</li>`
@@ -79,11 +80,13 @@ export function createMenu(root: HTMLElement, tracks: MenuTrack[], onEffect: (e:
   };
   // The Ideal time under the top 5 (with how far #1 is off it, on Finish), when there is one to show.
   const ideal = (t: MenuTrack, off = false) => {
-    const x = t.ideal(s.laps);
-    return x === null ? '' : `<p class="ideal"><span>Ideal</span> <b>${fmt(x)}</b>${off ? ` · best ${(t.scores(s.laps)[0].time - x).toFixed(2)} off` : ''}</p>`;
+    const x = t.ideal(s.laps, s.mutator);
+    return x === null ? '' : `<p class="ideal"><span>Ideal</span> <b>${fmt(x)}</b>${off ? ` · best ${(scores(t)[0].time - x).toFixed(2)} off` : ''}</p>`;
   };
   // The four target times at this lap count, the ones #1 has earned lit.
+  // None with a Mutator on: the targets are set for normal handling.
   const medals = (t: MenuTrack) => {
+    if (s.mutator) return '';
     const P = pilotTime(t);
     return `<h2 class="label">Medals</h2><ol class="top medals">${MEDALS.map(([m]) => `<li class="${earns(best(t), m, P) ? 'lit' : ''}">`
       + `${medalTag(m)}<b>${fmt(medalTime(m, P))}</b>${m === 'Neon' ? '<small>beat the Pilot</small>' : ''}</li>`).join('')}</ol>`;
@@ -104,18 +107,23 @@ export function createMenu(root: HTMLElement, tracks: MenuTrack[], onEffect: (e:
   const tourPanel = (extra = '') => {
     const found = tracks.reduce((a, t) => a + t.shards().found, 0), total = tracks.reduce((a, t) => a + t.shards().total, 0);
     return `<div class="panel${extra}" style="${palette(tracks[0])}"><div class="band"></div><h1>Grand tour</h1><div class="sub">${n} Tracks · 1 Lap each</div>`
-      + `<ol class="top">${tracks.map((t, i) => { const b = t.scores(1)[0]?.time; return `<li>${swatch(t)}<span class="name">${i + 1} · ${esc(t.name)}</span><b>${b ? fmt(b) : '—'}</b></li>`; }).join('')}</ol>`
+      + `<ol class="top">${tracks.map((t, i) => { const b = t.scores(1, null)[0]?.time; return `<li>${swatch(t)}<span class="name">${i + 1} · ${esc(t.name)}</span><b>${b ? fmt(b) : '—'}</b></li>`; }).join('')}</ol>`
       + `<p class="shards"><span>Shards</span> <b>${found}/${total}</b></p><h2 class="label">Best tours</h2>${tourTop5()}${tourMedals()}</div>`;
   };
+  // The Mutator row's panel: what each one does, the one that's on lit.
+  const mutatorPanel = () => `<div class="panel"><h1>${s.mutator ? MUTATORS[s.mutator].name : 'Mutators'}</h1><div class="sub">A twist on any Track, with its own times and Ghost. No Medals.</div>`
+    + `<dl class="mutators">${Object.entries(MUTATORS).map(([id, m]) => `<div class="${id === s.mutator ? 'lit' : ''}"><dt>${m.name}</dt><dd>${m.about}</dd></div>`).join('')}</dl></div>`;
+  const runText = () => `${lapsText(s.laps)}${s.mutator ? ` · ${MUTATORS[s.mutator].name}` : ''}`; // '3 Laps · Moon'
   const trackPanel = (t: MenuTrack, extra = '') =>
     `<div class="panel${extra}" style="${palette(t)}"><div class="band"></div><h1>${esc(t.name)}</h1><div class="sub">${esc(t.kind)}</div>`
-    + `<canvas class="outline" width="320" height="200"></canvas>${shardLine(t)}<h2 class="label">Best · ${lapsText(s.laps)}</h2>${top5(t)}${ideal(t)}${medals(t)}</div>`;
+    + `<canvas class="outline" width="320" height="200"></canvas>${shardLine(t)}<h2 class="label">Best · ${runText()}</h2>${top5(t)}${ideal(t)}${medals(t)}</div>`;
 
   const label = (it: Item, i: number) => {
     if (typeof it === 'object' && 'track' in it) { // with the Medal its #1 earns at this lap count
-      const t = tracks[it.track], m = medalFor(best(t), pilotTime(t));
+      const t = tracks[it.track], m = s.mutator ? null : medalFor(best(t), pilotTime(t));
       return `<span>${esc(t.name)} <small>${esc(t.kind)}</small></span>${shardTag(t)}${medalTag(m)}${swatch(t)}`;
     }
+    if (it === 'mutator') return `<span>Mutator</span><b class="value">${arrow(-1)} ${s.mutator ? MUTATORS[s.mutator].name : 'Off'} ${arrow(1)}</b>`;
     if (it === 'tour') return `<span>Grand tour <small>${n} Tracks</small></span>${medalTag(medalFor(tourBest(), tour.pilotTime))}`;
     if (typeof it === 'object' && 'setting' in it) return `<span>${SETTING_NAME[it.setting]}</span><b class="value">${arrow(-1)} ${esc(settingText(it.setting))} ${arrow(1)}</b>`;
     if (it === 'resetSettings') return s.armed === i ? `<span>Reset settings?</span><b>${Math.ceil(s.armedT)}</b>` : '<span>Reset to defaults</span>';
@@ -145,24 +153,24 @@ export function createMenu(root: HTMLElement, tracks: MenuTrack[], onEffect: (e:
     if (screen === 'select') {
       const at = LAP_OPTIONS.indexOf(s.laps);
       sub = `<div class="stepper">${arrow(-1, at === 0)}<b>${s.laps}</b><span>${s.laps === 1 ? 'Lap' : 'Laps'}</span>`
-        + `${arrow(1, at === LAP_OPTIONS.length - 1)}</div>`;
+        + `${arrow(1, at === LAP_OPTIONS.length - 1)}${s.mutator ? `<em>${MUTATORS[s.mutator].name}</em>` : ''}</div>`;
     }
     if (screen === 'reset') sub = '<div class="sub">Pick a Track, then press again to confirm.</div>';
     if (screen === 'pause') sub = onTour() ? `<div class="sub">Grand tour · Leg ${info.lap}/${n} · ${fmt(info.raceTime)}</div>`
-      : `<div class="sub">${esc(t.name)}${s.laps > 1 ? ` · Lap ${info.lap}/${s.laps}` : ''} · ${fmt(info.raceTime)}</div>`;
+      : `<div class="sub">${esc(t.name)}${s.laps > 1 ? ` · Lap ${info.lap}/${s.laps}` : ''}${s.mutator ? ` · ${MUTATORS[s.mutator].name}` : ''} · ${fmt(info.raceTime)}</div>`;
     return `<h2>${TITLE[screen]}</h2>${sub}`;
   }
 
   // Finish: where you raced, the time, then your place: a big rank, NEW BEST, or how far off the best you were. Then the
   // Medal this run earned (popping in if it's better than your old best's) and how far it was off the next one.
   function finishHead() {
-    const t = tracks[onTour() ? 0 : s.track], newBest = info.rank === 1, P = onTour() ? tour.pilotTime : pilotTime(t);
+    const t = tracks[onTour() ? 0 : s.track], newBest = info.rank === 1, P = onTour() ? tour.pilotTime : pilotTime(t), noMedals = !onTour() && !!s.mutator;
     const got = medalFor(info.time, P), had = info.delta === null ? null : medalFor(info.time - info.delta, P), next = MEDALS[medalRank(got) - 1]?.[0];
-    const medal = `<div class="medalline">${got ? medalTag(got, medalRank(got) < medalRank(had)) : '<span>No Medal</span>'}`
+    const medal = noMedals ? '' : `<div class="medalline">${got ? medalTag(got, medalRank(got) < medalRank(had)) : '<span>No Medal</span>'}`
       + `${next ? `<span>· ${(info.time - medalTime(next, P)).toFixed(2)} to ${next}</span>` : ''}</div>`;
     const verdict = newBest ? `<span class="newbest">New best</span>${info.delta === null ? '' : `<span><span class="ahead">${signed(info.delta)}</span> on your old best</span>`}`
       : info.delta === null ? '' : `<span><span class="behind">${signed(info.delta)}</span> to your best</span>`;
-    return `<div class="result" style="${palette(t)}"><div class="where">${onTour() ? `Grand tour · ${n} Tracks` : `${esc(t.name)} · ${lapsText(s.laps)}`}</div>`
+    return `<div class="result" style="${palette(t)}"><div class="where">${onTour() ? `Grand tour · ${n} Tracks` : `${esc(t.name)} · ${runText()}`}</div>`
       + `<div class="time">${fmt(info.time)}</div><div class="standing">`
       + (info.rank ? `<b class="rank">#${info.rank}</b>` : '')
       + `<div class="verdict">${info.rank ? '' : '<span>Outside the top 5</span>'}${verdict}</div></div>${medal}</div>`;
@@ -171,18 +179,19 @@ export function createMenu(root: HTMLElement, tracks: MenuTrack[], onEffect: (e:
   function panel(screen: Screen) {
     if (screen === 'select') {
       const i = s.focus < n + 1 ? s.focus : s.track; // on Reset times: the last-raced Track (or the Grand tour)
+      if (s.focus === n + 1) return mutatorPanel();
       return i === n ? tourPanel() : trackPanel(tracks[i]);
     }
     if (screen === 'reset') {
       const danger = s.armed >= 0 ? ' danger' : '';
       if (s.focus < n) return trackPanel(tracks[s.focus], danger);
       if (s.focus === n) return tourPanel(danger);
-      return `<div class="panel${danger}"><h2 class="label">#1 · ${lapsText(s.laps)}</h2><ol class="top">${tracks.map(t => {
-        const x = t.scores(s.laps)[0];
+      return `<div class="panel${danger}"><h2 class="label">#1 · ${runText()}</h2><ol class="top">${tracks.map(t => {
+        const x = scores(t)[0];
         return `<li>${swatch(t)}<span class="name">${esc(t.name)}</span><b>${x ? fmt(x.time) : '—'}</b></li>`; }).join('')}</ol></div>`;
     }
     if (screen === 'finish') {
-      const t = tracks[onTour() ? 0 : s.track], sc = onTour() ? tour.scores() : t.scores(s.laps);
+      const t = tracks[onTour() ? 0 : s.track], sc = onTour() ? tour.scores() : scores(t);
       const you = info.rank || sc.length < 5 ? ''
         : `<ol class="top"><li class="me you"><span>You</span><b>${fmt(info.time)}</b><small>${signed(info.time - sc[4].time)} to #5</small></li></ol>`;
       const fastest = info.lapTimes.indexOf(Math.min(...info.lapTimes));
@@ -195,7 +204,7 @@ export function createMenu(root: HTMLElement, tracks: MenuTrack[], onEffect: (e:
         ['Airtime', `${r.air.toFixed(1)} s`], ['Top speed', `${Math.round(r.top)} m/s`], ['Crashes', r.crashes],
         ['Boosts', r.boosts], ['Pad hits', r.pads], ['Perfect', r.perfect]] as const).map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>` : '';
       if (onTour()) return `<div class="panel" style="${palette(t)}"><div class="band"></div><h2 class="label">Best tours</h2>${tourTop5(info.rank)}${you}${laps}${run}</div>`;
-      return `<div class="panel" style="${palette(t)}"><div class="band"></div><h2 class="label">Top 5 · ${lapsText(s.laps)}</h2>`
+      return `<div class="panel" style="${palette(t)}"><div class="band"></div><h2 class="label">Top 5 · ${runText()}</h2>`
         + `${top5(t, info.rank)}${you}${ideal(t, true)}${laps}${run}</div>`;
     }
     return '';
@@ -205,7 +214,7 @@ export function createMenu(root: HTMLElement, tracks: MenuTrack[], onEffect: (e:
     const it = itemsFor(screen, n)[s.focus];
     switch (screen) {
       case 'menu': return [[['↑↓'], 'move'], [['Enter', 'A'], 'pick']];
-      case 'select': return [[['↑↓'], 'track'], [['←→'], 'laps'], [['Enter', 'A'], it === 'reset' ? 'open' : 'race'], [['Esc', 'B'], 'back']];
+      case 'select': return [[['↑↓'], 'track'], [['←→'], it === 'mutator' ? 'mutator' : 'laps'], [['Enter', 'A'], it === 'reset' ? 'open' : it === 'mutator' ? 'next' : 'race'], [['Esc', 'B'], 'back']];
       case 'reset': return [[['↑↓'], 'move'], [['Enter', 'A'], 'press twice'], [['Esc', 'B'], 'back']];
       case 'controls': case 'stats': return [[['Esc', 'B'], 'back']];
       case 'settings': return [[['↑↓'], 'move'], [['←→'], 'change'], [['Esc', 'B'], 'back']];

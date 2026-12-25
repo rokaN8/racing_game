@@ -69,6 +69,7 @@ export function createScene(T: Track, palette: Palette, name: string, shardAt: r
   ripple(0, null);
   const thick = (pts: Vector3[], color: number, px: number, parent: Object3D = scene) => {
     const mat = new LineMaterial({ color, linewidth: px }); // linewidth in pixels
+    mat.fog = true; // off by default, unlike three's own materials: Blackout fades the Track into the sky
     lineMats.push(mat);
     parent.add(new LineSegments2(new LineSegmentsGeometry().setPositions(pts.flatMap(p => p.toArray())), mat));
     return mat;

@@ -1,11 +1,12 @@
-import { Vector3, WebGLRenderer } from 'three';
-import { launchAtGo, newState, respawn, step } from './bike/physics';
+import { Fog, Vector3, WebGLRenderer, type Color } from 'three';
+import { launchAtGo, newState, respawn } from './bike/physics';
 import { bar, beat, isMuted, setMusic, setReact, setVolumes, sfx, updateEngine, updateWind } from './audio';
 import { layerOn } from './audio/react';
 import { createPreview, MENU_SONG } from './audio/songs';
 import { ghostPass } from './audio/wind';
 import { createChaseCamera } from './camera';
 import { createGhost, migrateOldGhost, pilotRun, type Recording } from './ghost';
+import { MUTATOR_IDS, MUTATORS, mutated, stepWith, type MutatorId } from './mutators';
 import { openGhostStore } from './ghostStore';
 import { createDifficulty, shownLevel } from './difficulty';
 import { drawCenter, drawHud, drawMap, lapBanner, legBanner } from './hud';
@@ -16,7 +17,7 @@ import { createExplosion, EXPLOSION_T } from './render/explosion';
 import { createBloom, createScene } from './render/scene';
 import { createSpeedFeel, type Hit } from './render/speedFeel';
 import { bakeTrack } from './track/bake';
-import { TRACKS } from './track/tracks';
+import { TRACKS, type TrackDef } from './track/tracks';
 import { bank, createRunStats, loadTotals, saveTotals } from './stats';
 import { loadFound, saveFound, shardPositions, touchedShard } from './shards';
 import { loadTour, rankTour, saveTour, tourPilotTime } from './tour';
@@ -32,26 +33,37 @@ try { idb = indexedDB; } catch { /* Firefox before 127 throws here when blocked:
 const ghostStore = openGhostStore(idb);
 migrateOldGhost(storage, TRACKS[0].id); // the best Lap from before Tracks belongs to Overdrive
 
-// Every Track's world is built at boot, with High scores and a Ghost per lap count; picking a Track swaps which one
-// is drawn and ridden. Its Ghosts load from the Ghost store when a run on it first starts (selectTrack). The Pilot
-// Ghost's runs are only built once a run needs one (pilots, per lap count).
-const worlds = TRACKS.map(track => {
-  const T = bakeTrack(track);
-  const ghosts = Object.fromEntries(LAP_OPTIONS.map(n => [n, createGhost(storage, { id: track.id, L: T.L, cpS: T.cpS }, n, Date.now, ghostStore)]));
+// Every Track's world is built at boot; picking a Track swaps which one is drawn and ridden. width: × the Track's
+// half-width, for a Mutator that narrows it (docs/game-spec.md → Mutators), whose world is built when first ridden.
+function buildWorld(track: TrackDef, width = 1) {
+  const baked = bakeTrack(track), T = { ...baked, halfWidth: baked.halfWidth * width };
   const outline = { // the top-down outline, for Track select and the minimap
     colors: [css(track.palette.primary), css(track.palette.secondary)] as [string, string],
     outline: T.pos.map((p, i) => ({ x: p.x, z: p.z, gap: T.gap[i] })), checkpoints: T.cpS.map(s => Math.round(s / T.ds)),
   };
   const shardAt = shardPositions(T, track.shards);
-  return { track, T, shardAt, ...createScene(T, track.palette, track.name, shardAt, track.dressing), ghosts, outline, pilots: {} as Record<number, Generator<void, Recording>> };
-});
-let w = worlds[0], laps = DEFAULT_LAPS;
+  return { track, T, shardAt, ...createScene(T, track.palette, track.name, shardAt, track.dressing), outline };
+}
+const worlds = TRACKS.map(track => buildWorld(track)), narrowed = new Map<string, World>();
+type World = ReturnType<typeof buildWorld>;
+let w = worlds[0], laps = DEFAULT_LAPS, mutator: MutatorId | null = null;
+// High scores and a Ghost per Track, lap count and Mutator, made when first asked for. The Ghosts load from the Ghost
+// store when a run first starts (selectTrack), and the Pilot Ghost's run is only built once a run needs it (pilots).
+const ghosts = new Map<string, ReturnType<typeof createGhost>>(), pilots = new Map<string, Generator<void, Recording>>();
+const ghostKey = (id: string, n: number, m: MutatorId | null) => `${id}.${m ?? ''}.${n}`;
+function ghostFor({ track, T }: World, n: number, m: MutatorId | null) {
+  const key = ghostKey(track.id, n, m);
+  let g = ghosts.get(key);
+  if (!g) ghosts.set(key, g = createGhost(storage, { id: m ? `${track.id}.${m}` : track.id, L: T.L, cpS: T.cpS }, n, Date.now, ghostStore));
+  return g;
+}
 const difficulty = createDifficulty(storage, w.track.id); // docs/game-spec.md → Adaptive difficulty
 // Data shards (docs/game-spec.md → Data shards): found per Track id, saved the moment one is touched.
 const found = loadFound(storage);
 const foundOn = (id: string) => (found[id] ??= new Set());
 let shardMsg = '', shardMsgT = 0;
-const ghost = () => w.ghosts[laps];
+const ghost = () => ghostFor(w, laps, mutator);
+const handling = () => mutated(difficulty.tuning, mutator);
 const ghostLine = createGhostLine(); // docs/game-spec.md → Ghost line
 onGhostLine(toggleGhostLine);
 const sum = (xs: readonly number[]) => xs.reduce((a, b) => a + b, 0);
@@ -79,7 +91,7 @@ const bloom = createBloom(renderer, w.scene, camera);
 function resize() {
   renderer.setSize(innerWidth, innerHeight);
   bloom.resize(innerWidth, innerHeight);
-  for (const x of worlds) x.resizeLines(innerWidth, innerHeight);
+  for (const x of [...worlds, ...narrowed.values()]) x.resizeLines(innerWidth, innerHeight);
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
 }
 addEventListener('resize', resize);
@@ -143,16 +155,24 @@ function retry(keep = false) {
 // that needs it, from its countdown, `ms` a frame (a 5-Lap run is ~30,000 physics steps), so it never drops a frame.
 function buildPilot(ms: number) {
   if (!ghost().needsPilot) return;
-  const run = (w.pilots[laps] ??= pilotRun(w.T, w.track.pilot, laps));
+  const key = ghostKey(w.track.id, laps, mutator), run = pilots.get(key) ?? pilotRun(w.T, w.track.pilot, laps, mutator);
+  pilots.set(key, run);
   for (const end = performance.now() + ms; ;) {
     const r = run.next();
     if (r.done) return ghost().setPilot(r.value);
     if (performance.now() >= end) return;
   }
 }
-function selectTrack(i: number, n: number, keep = false) {
-  w = worlds[i]; laps = n;
-  for (const g of Object.values(w.ghosts)) void g.load(); // once a session; the countdown covers the read
+function selectTrack(i: number, n: number, keep = false, m: MutatorId | null = null) {
+  const { width, fog } = m ? MUTATORS[m] : {};
+  w = worlds[i]; laps = n; mutator = m;
+  if (width) {
+    let thin = narrowed.get(w.track.id);
+    if (!thin) { narrowed.set(w.track.id, thin = buildWorld(w.track, width)); thin.resizeLines(innerWidth, innerHeight); }
+    w = thin;
+  }
+  w.scene.fog = fog ? new Fog((w.scene.background as Color).getHex(), ...fog) : null;
+  void ghost().load(); // once a session; the countdown covers the read
   bloom.setScene(w.scene);
   document.body.classList.toggle('light', !!w.track.palette.light); // the HUD in black (index.html)
   retry(keep);
@@ -175,7 +195,7 @@ function finish() {
 
 const menu = createMenu(document.getElementById('ui')!, worlds.map(x => ({
   name: x.track.name, kind: x.track.kind, ...x.outline, pilotTimes: x.track.pilotTimes,
-  scores: n => x.ghosts[n].scores, ideal: n => x.ghosts[n].idealTime,
+  scores: (n, m) => ghostFor(x, n, m).scores, ideal: (n, m) => ghostFor(x, n, m).idealTime,
   shards: () => ({ found: foundOn(x.track.id).size, total: x.shardAt.length }),
 })), effect => {
   if (effect === 'resume') return;
@@ -183,10 +203,10 @@ const menu = createMenu(document.getElementById('ui')!, worlds.map(x => ({
   if (effect === 'restart') return again();
   if (effect === 'endRun') { tour = null; return retry(); } // quitting a tour throws it away
   if ('setting' in effect) return changeSetting(effect.setting, effect.dir);
-  if ('start' in effect) { tour = null; return effect.start === 'tour' ? startTour() : selectTrack(effect.start, effect.laps); }
+  if ('start' in effect) { tour = null; return effect.start === 'tour' ? startTour() : selectTrack(effect.start, effect.laps, false, effect.mutator); }
   if (effect.reset === 'tour' || effect.reset === 'all') { tourScores = []; saveTour(storage, tourScores); }
   if (effect.reset === 'tour') return;
-  for (const x of effect.reset === 'all' ? worlds : [worlds[effect.reset]]) for (const g of Object.values(x.ghosts)) g.clear();
+  for (const x of effect.reset === 'all' ? worlds : [worlds[effect.reset]]) for (const n of LAP_OPTIONS) for (const m of [null, ...MUTATOR_IDS]) ghostFor(x, n, m).clear();
 }, pause, () => totals, row => SETTING_TEXT[row](), { scores: () => tourScores, pilotTime: TOUR_PILOT });
 menu.open('menu');
 // Pause (Esc / Start), and leaving the game mid-run: a hidden tab or the window losing focus (docs/game-spec.md →
@@ -201,7 +221,7 @@ addEventListener('blur', pause);
 
 onRespawn(() => {
   if (menu.screen === 'finish') { again(); menu.close(); }
-  else if (!menu.screen && phase === 'racing') respawn(st, w.T, difficulty.tuning, 'Respawn');
+  else if (!menu.screen && phase === 'racing') respawn(st, w.T, handling(), 'Respawn');
 });
 
 // Fixed 120 Hz physics; render smooths orientation only.
@@ -235,7 +255,8 @@ renderer.setAnimationLoop(now => {
   if (!frozen) buildPilot(phase === 'racing' ? Infinity : 4); // done by GO on any sane machine; if not, finished outright
   if (phase !== 'racing' || frozen || wreckT > 0) acc = 0; // nothing piles up to catch up on at GO, on Resume or after a crash
   while (acc >= DT) {
-    step(st, inp, difficulty.tuning, w.T, DT); acc -= DT; runStats.step(st, DT); difficulty.step(st, w.T.cpS.length);
+    stepWith(mutator, st, inp, difficulty.tuning, w.T, DT); acc -= DT; runStats.step(st, DT);
+    if (!mutator) difficulty.step(st, w.T.cpS.length); // a Mutator rides at the Track's level but never moves it
     const got = touchedShard(st.pos, w.shardAt, foundOn(w.track.id));
     if (got !== null) {
       foundOn(w.track.id).add(got); saveFound(storage, found);
@@ -281,7 +302,7 @@ renderer.setAnimationLoop(now => {
   was = { mode: st.mode, respawns: st.respawns, lastCP: st.lastCP, laps: st.laps, boostT: st.boostT, padHits: st.padHits };
   // The Menu Song covers the Menu screens, but resting on a Track in Track select previews its Song; the Track's Song its countdown, race, Pause and Finish. Pause muffles it.
   const inMenu = menu.screen !== null && menu.screen !== 'pause' && menu.screen !== 'finish';
-  const previewed = preview(inMenu ? menu.focused : worlds.indexOf(w), frame); // off the Menu: this Track's, so Finish → Track select keeps it going
+  const previewed = preview(inMenu ? menu.focused : TRACKS.indexOf(w.track), frame); // off the Menu: this Track's, so Finish → Track select keeps it going
   setMusic(!inMenu ? w.track.song : previewed === null ? MENU_SONG : worlds[previewed].track.song, menu.screen === 'pause');
   updateEngine(phase === 'racing' && !frozen && !wrecked ? (st.mode === 'track' ? st.speed : st.vel.length()) : 0, st.mode === 'air');
   // Wind and Ghost whoosh (docs/game-spec.md → Wind and Ghost whoosh). The Ghost is placed against the camera
@@ -318,7 +339,7 @@ renderer.setAnimationLoop(now => {
   const run = ghost().run;
   drawHud(st, shownQuat, splitT > 0 ? split : null, tour
     ? { time: tourSoFar() + sum(run) + st.lapTime, lap: tour.leg + 1, laps: worlds.length, best: ghost().bestTime, liveGap, unit: 'Leg' }
-    : { time: sum(run) + st.lapTime, lap: run.length + 1, laps, best: ghost().bestTime, liveGap }, shownLevel(difficulty.level));
+    : { time: sum(run) + st.lapTime, lap: run.length + 1, laps, best: ghost().bestTime, liveGap, mutator: mutator ? MUTATORS[mutator].name : undefined }, shownLevel(difficulty.level));
   w.ghostBike.visible = phase !== 'countdown' && ghost().pose(w.ghostBike.position, w.ghostBike.quaternion);
   if (!frozen) drawMap(w.outline, st.pos, w.ghostBike.visible ? w.ghostBike.position : null);
   if (phase === 'finished') finishCam(st, frame, reduced()); // docs/game-spec.md → Finish cam

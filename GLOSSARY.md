@@ -38,6 +38,8 @@
 
 **Difficulty** — How little the Bike's handling helps, 1 to 10, shown on the HUD and kept per Track. It climbs as you ride clean and drops when you crash or leave the Track. Harder means the Bike slides more before it settles and landings must be straighter; its speed never changes.
 
+**Mutator** — An optional twist on a run, picked on Track select, one at a time: Moon (half gravity in the air), Always Boost, Narrow (half the Track's width) or Blackout (only the Track near the Bike shows). Each has its own High scores and Ghost, and no Medals.
+
 **Checkpoint** — Fixed point on the Track. Leaving the Track (e.g. missing a Gap) respawns the Bike at the last Checkpoint passed, with a time penalty.
 
 **Boost** — Player-triggered burst of speed. The camera's view widens while it lasts.

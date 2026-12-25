@@ -5,8 +5,9 @@
 // current run. Also keeps the Ghost's Checkpoint splits over the whole run, so each Checkpoint can show the time
 // against it. With no Ghost of your own, the Pilot Ghost stands in (docs/game-spec.md → Pilot Ghost). No rendering, no DOM.
 import type { Quaternion, Vector3 } from 'three';
-import { launchAtGo, newState, step } from './bike/physics';
+import { launchAtGo, newState } from './bike/physics';
 import { ROCKET_WINDOW, TUNING } from './bike/tuning';
+import { MUTATORS, mutated, stepWith, type MutatorId } from './mutators';
 import { createPilot, DT, type Pilot } from './pilot';
 import type { Track } from './track/bake';
 
@@ -267,12 +268,13 @@ export function createGhost(storage: Storage | null, track: GhostTrack, laps = 1
 // record() like any run. It's computed, never stored: physics is pure and fixed-step, so it comes out the same every
 // time. A generator, so main.ts can spread a run's ~30,000 steps over frames: it pauses every 60 steps. A Pilot that
 // hasn't finished in 5 minutes a Lap gives up with an empty run (no Ghost) rather than hang the game at GO; the
-// shared Track checks keep every Pilot finishing clean.
-export function* pilotRun(T: Track, profile: Pilot, laps: number): Generator<void, Recording> {
-  const rec = createGhost(null, { id: 'pilot', L: T.L, cpS: T.cpS }, laps), st = newState(T), { pilot } = createPilot(T);
+// shared Track checks keep every Pilot finishing clean. mutator: ridden with it on (docs/game-spec.md → Mutators).
+export function* pilotRun(T: Track, profile: Pilot, laps: number, mutator: MutatorId | null = null): Generator<void, Recording> {
+  const rec = createGhost(null, { id: 'pilot', L: T.L, cpS: T.cpS }, laps), st = newState(T), { pilot } = createPilot(T, mutated(TUNING, mutator));
+  if (mutator) profile = { ...profile, ...MUTATORS[mutator].pilot };
   launchAtGo(st, ROCKET_WINDOW / 2); // the Pilot always gets its Rocket start
   for (let i = 1; !rec.recording && i < (laps * 300) / DT; i++) {
-    step(st, pilot(st, profile), TUNING, T, DT);
+    stepWith(mutator, st, pilot(st, profile), TUNING, T, DT);
     rec.record(st);
     if (i % 60 === 0) yield;
   }
