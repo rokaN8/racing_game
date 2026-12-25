@@ -263,8 +263,11 @@ export function createMenu(root: HTMLElement, tracks: MenuTrack[], onEffect: (e:
       body = `<table class="ctl">${([['Distance', `${(t.dist / 1000).toFixed(1)} km`], ['Laps', t.laps], ['Time played', played(t.time)],
         ['Runs finished', t.runs], ['Crashes', t.crashes]] as const).map(([k, v]) => `<tr><td>${k}</td><td><b>${v}</b></td></tr>`).join('')}</table>`;
     } else {
-      body = `<div class="list">${itemsFor(screen, n).map((it, i) =>
-        `<div class="item${i === s.focus ? ' on' : ''}${s.armed === i ? ' armed' : ''}${it === 'reset' || it === 'resetSettings' ? ' minor' : ''}" data-i="${i}">${label(it, i)}</div>${resetNote(it, i)}`).join('')}</div>`;
+      const rows = itemsFor(screen, n).map((it, i) =>
+        `<div class="item${i === s.focus ? ' on' : ''}${s.armed === i ? ' armed' : ''}${it === 'reset' || it === 'resetSettings' ? ' minor' : ''}" data-i="${i}">${label(it, i)}</div>${resetNote(it, i)}`);
+      const scrolls = screen === 'select' ? n : rows.length; // on Track select only the Tracks scroll; the rows under them stay in view
+      body = `<div class="list">${rows.slice(0, scrolls).join('')}</div>`;
+      if (scrolls < rows.length) body += `<div class="pinned">${rows.slice(scrolls).join('')}</div>`;
       if (s.cleared !== null) body += `<p class="cleared">${s.cleared === 'settings' ? 'Settings reset'
         : `${s.cleared === 'all' ? 'All Tracks' : s.cleared === 'tour' ? 'Grand tour' : esc(tracks[s.cleared].name)} cleared`}</p>`;
     }
