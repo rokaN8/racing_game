@@ -128,7 +128,8 @@
       #ui .hint { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 22px; font-size: 12px; letter-spacing: .04em; color: var(--ink); opacity: .75; text-shadow: none; }
       #ui .hint i { font-style: normal; opacity: .5; margin: 0 3px; }
       #ui .hint kbd { font-size: 11px; padding: 1px 6px; margin-right: 2px; }
-      #ui .list { display: flex; flex-direction: column; gap: 4px; margin-top: 16px; }
+      #ui .list { display: flex; flex-direction: column; gap: 4px; margin: 16px -40px 0; padding: 0 40px; min-height: 0; overflow: hidden auto; scrollbar-width: thin; scrollbar-color: #0ff6 transparent; } /* full rail width, so the slanted bar isn't clipped */
+      #ui .item, #ui .arrow, #ui [data-back] { cursor: pointer; } #ui .item { flex: none; } #ui .arrow { padding: 0 6px; }
       #ui .item { position: relative; isolation: isolate; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 16px;
                   font-size: 20px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--ink); text-shadow: none; opacity: .65;
                   white-space: nowrap; }

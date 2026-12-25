@@ -15,6 +15,7 @@ export type Effect = { start: number | 'tour'; laps: number } | 'restart' | 'res
   | { setting: SettingRow; dir: -1 | 1 } | 'resetSettings';
 export type Action =
   | { type: 'open'; screen: Screen } | { type: 'move'; dir: -1 | 1 } | { type: 'adjust'; dir: -1 | 1 }
+  | { type: 'focus'; index: number } // the mouse over an item
   | { type: 'pick' } | { type: 'back' } | { type: 'tick'; dt: number };
 
 export interface MenuState {
@@ -82,6 +83,8 @@ export function reduce(s: MenuState, a: Action, trackCount: number): [MenuState,
       const n = itemsFor(s.screen, trackCount).length;
       return [n ? { ...s, focus: (s.focus + a.dir + n) % n, armed: -1 } : s, null];
     }
+    case 'focus': // staying on the same item keeps an armed reset armed
+      return [a.index === s.focus || !itemsFor(s.screen, trackCount)[a.index] ? s : { ...s, focus: a.index, armed: -1 }, null];
     case 'back':
       if (s.screen === 'pause') return [close(s), 'resume'];
       if (s.screen === 'reset') return [{ ...open(s, 'select'), focus: trackCount + 1 }, null]; // back onto "Reset times"

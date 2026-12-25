@@ -53,6 +53,16 @@ describe('Menu state', () => {
     expect(run(s, left, pick).effects).toEqual([{ start: 0, laps: 1 }]);
   });
 
+  it('the mouse focuses an item; staying on it keeps a reset armed, another disarms it, and no item is ignored', () => {
+    const focus = (index: number): Action => ({ type: 'focus', index });
+    expect(run(select(), focus(2), pick).effects).toEqual([{ start: 2, laps: 3 }]);
+    expect(run(select(), focus(99)).s.focus).toBe(0);
+    const armed = run(select(), open('reset'), focus(1), pick).s;
+    expect(armed.armed).toBe(1);
+    expect(run(armed, focus(1), pick).effects).toEqual([{ reset: 1 }]);
+    expect(run(armed, focus(2)).s.armed).toBe(-1);
+  });
+
   it('elsewhere ← → move like ↑ ↓', () => {
     expect(run(initialMenu(), open('menu'), right).s.focus).toBe(1);
     expect(run(initialMenu(), open('pause'), left).s.focus).toBe(3);
