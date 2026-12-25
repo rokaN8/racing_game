@@ -297,6 +297,8 @@ export function createMenu(root: HTMLElement, tracks: MenuTrack[], onEffect: (e:
   return {
     get screen() { return s.screen; },
     get track() { return s.track; },
+    // Track select's focused Track, for the Song preview; null on its other rows and every other screen.
+    get focused(): number | null { return s.screen === 'select' && s.focus < n ? s.focus : null; },
     open(screen: Screen, run?: Partial<RunInfo>) { info = { ...info, ...run }; dispatch({ type: 'open', screen }); },
     // Each frame: gamepad input and the timers (reset countdown, "cleared", the Finish pick lock). Redraws only when
     // something shown changes, so entrance animations don't restart every frame.

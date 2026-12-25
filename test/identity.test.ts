@@ -1,6 +1,6 @@
 // Track identity: Songs and palettes (docs/game-spec.md → Songs, Palettes).
 import { describe, expect, it } from 'vitest';
-import { MENU_SONG, stepEvents, type Song } from '../src/audio/songs';
+import { createPreview, MENU_SONG, stepEvents, type Song } from '../src/audio/songs';
 import { derive } from '../src/render/palette';
 import { TRACKS } from '../src/track/tracks';
 import { overdrive } from '../src/track/tracks/allround';
@@ -32,6 +32,23 @@ describe('Songs', () => {
     for (const d of [song.drums.kick, song.drums.snare, song.drums.hat]) expect(d).toMatch(valid.drum);
     for (let n = 0; n < 16 * song.bars.length; n++)
       for (const note of stepEvents(song, n)) if ('midi' in note) expect(Number.isFinite(note.midi), `step ${n} ${note.voice}`).toBe(true);
+  });
+});
+
+describe('Song preview', () => {
+  const rest = (p: ReturnType<typeof createPreview>, on: number | null, secs: number) => {
+    let got: number | null = null;
+    for (let i = 0; i < Math.round(secs * 60); i++) got = p(on, 1 / 60);
+    return got;
+  };
+  it('plays a Track once the focus has rested on it, and none on the way there', () => {
+    const p = createPreview();
+    for (const i of [0, 1, 2, 3]) expect(rest(p, i, 0.2)).toBeNull();
+    expect(rest(p, 4, 0.5)).toBe(4);
+    expect(rest(p, 5, 0.2)).toBe(4);    // the last one plays on
+    expect(rest(p, null, 0.2)).toBe(4); // past the Grand tour row
+    expect(rest(p, 0, 0.5)).toBe(0);
+    expect(rest(p, null, 0.5)).toBeNull();
   });
 });
 

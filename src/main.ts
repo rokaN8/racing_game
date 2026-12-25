@@ -2,7 +2,7 @@ import { Vector3, WebGLRenderer } from 'three';
 import { launchAtGo, newState, respawn, step } from './bike/physics';
 import { bar, beat, isMuted, setMusic, setReact, setVolumes, sfx, updateEngine, updateWind } from './audio';
 import { layerOn } from './audio/react';
-import { MENU_SONG } from './audio/songs';
+import { createPreview, MENU_SONG } from './audio/songs';
 import { ghostPass } from './audio/wind';
 import { createChaseCamera } from './camera';
 import { createGhost, migrateOldGhost, pilotRun, type Recording } from './ghost';
@@ -215,6 +215,7 @@ let wreckT = 0;
 // Last frame's state, to spot sound and rumble events.
 let was = { mode: st.mode, respawns: st.respawns, lastCP: st.lastCP, laps: st.laps, boostT: st.boostT, padHits: st.padHits };
 const toGhost = new Vector3(), camFwd = new Vector3(), camRight = new Vector3();
+const preview = createPreview(); // which Track's Song the Menu plays; null for its own
 let ghostAhead: number | null = null; // the Ghost's distance ahead of the camera last frame, for the Ghost whoosh
 renderer.setAnimationLoop(now => {
   const frame = Math.min(0.1, (now - last) / 1000); last = now; acc += frame;
@@ -278,9 +279,10 @@ renderer.setAnimationLoop(now => {
     msgEl.classList.remove('pop'); void msgEl.offsetWidth; msgEl.classList.add('pop'); // replay the pop
   }
   was = { mode: st.mode, respawns: st.respawns, lastCP: st.lastCP, laps: st.laps, boostT: st.boostT, padHits: st.padHits };
-  // The Menu Song covers the Menu screens; the Track's Song its countdown, race, Pause and Finish. Pause muffles it.
+  // The Menu Song covers the Menu screens, but resting on a Track in Track select previews its Song; the Track's Song its countdown, race, Pause and Finish. Pause muffles it.
   const inMenu = menu.screen !== null && menu.screen !== 'pause' && menu.screen !== 'finish';
-  setMusic(inMenu ? MENU_SONG : w.track.song, menu.screen === 'pause');
+  const previewed = preview(inMenu ? menu.focused : worlds.indexOf(w), frame); // off the Menu: this Track's, so Finish → Track select keeps it going
+  setMusic(!inMenu ? w.track.song : previewed === null ? MENU_SONG : worlds[previewed].track.song, menu.screen === 'pause');
   updateEngine(phase === 'racing' && !frozen && !wrecked ? (st.mode === 'track' ? st.speed : st.vel.length()) : 0, st.mode === 'air');
   // Wind and Ghost whoosh (docs/game-spec.md → Wind and Ghost whoosh). The Ghost is placed against the camera
   // (last frame's): how far ahead of it, and how far to its side for the pan. A respawn starts the pass check over.
