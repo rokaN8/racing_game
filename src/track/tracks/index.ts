@@ -15,6 +15,7 @@ import { knot } from './crossings';
 import { sleighride } from './festive';
 import { hobgoblin } from './spooky';
 import { whiteout } from './light';
+import { midnight } from './newyear';
 
 export interface TrackDef {
   id: string;      // stable: storage keys use it, so never rename one
@@ -28,10 +29,11 @@ export interface TrackDef {
   song: Song;
   boostPads?: { cp: number; len: number }[]; // Boost pads: a strip len m long from control point cp
   tunnels?: { cp: number; len: number }[];   // Tunnels: len m long from control point cp; looks only
-  dressing?: Dressing; // extra scenery (render/festive.ts, render/spooky.ts, render/daylight.ts); looks only
+  slicks?: { cp: number; len: number }[];    // Slick strips: len m long from control point cp
+  dressing?: Dressing; // extra scenery (render/festive.ts, render/spooky.ts, render/daylight.ts, render/newyear.ts); looks only
   pilot: Pilot;    // how the Pilot rides its fastest clean run: the Pilot Ghost
   shards: Shard[]; // Data shards: 10, placed by hand; stored by index, so never reorder them
   pilotTimes: Record<1 | 3 | 5, number>; // the Pilot's run time at each of LAP_OPTIONS, which the Medals are set from (test/track.test.ts checks them)
 }
 
-export const TRACKS: TrackDef[] = [overdrive, switchback, hangTime, slipstream, afterglow, vertigo, knot, sleighride, hobgoblin, whiteout];
+export const TRACKS: TrackDef[] = [overdrive, switchback, hangTime, slipstream, afterglow, vertigo, knot, sleighride, hobgoblin, whiteout, midnight];

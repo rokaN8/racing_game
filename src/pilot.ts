@@ -3,7 +3,7 @@
 // pitches the nose onto the flight path (if asked), like a player lining up a landing, or holds a fixed pitch.
 import { MathUtils } from 'three';
 import type { Track } from './track/bake';
-import { cornerPull, step, type BikeState, type Input } from './bike/physics';
+import { cornerPull, gripAt, step, type BikeState, type Input } from './bike/physics';
 import { TUNING, type Tuning } from './bike/tuning';
 
 export const DT = 1 / 120;
@@ -29,8 +29,8 @@ export function createPilot(T: Track, P: Tuning = TUNING) {
 
   // Cancel the Cornering pull and steer back to the centre line.
   const steerToCentre = (st: BikeState) => {
-    const target = -st.d - cornerPull(T, st.s, st.speed, P) / P.steerResponse; // wanted latVel, minus the pull's share
-    return MathUtils.clamp(target / (P.steerRate * Math.max(0.1, Math.min(1, Math.abs(st.speed) / 10))), -1, 1);
+    const grip = gripAt(T, st.s, P), target = -st.d - cornerPull(T, st.s, st.speed, P) / grip.steerResponse; // wanted latVel, minus the pull's share
+    return MathUtils.clamp(target / (grip.steerRate * Math.max(0.1, Math.min(1, Math.abs(st.speed) / 10))), -1, 1);
   };
 
   // The fastest the Bike may go here: every turn in the next 200 m stays reachable, braking at 85% of brake, and is
