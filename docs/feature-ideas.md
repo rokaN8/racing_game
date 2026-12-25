@@ -147,7 +147,7 @@ The turtle builder and the shared Track tests make a new Track mostly data (plus
 
 ## I. Wild ideas
 
-- [ ] **I1. Derezz wave** [#113] (M). Survival: a wall of light rides the Track behind you, faster each Lap. It catches you, or you crash once, and the run is over; score = distance. Placed with `sampleAt`, so it follows you through the Loops.
+- [x] **I1. Derezz wave** [#113] (M). Survival: a wall of light rides the Track behind you, faster each Lap. It catches you, or you crash once, and the run is over; score = distance. Placed with `sampleAt`, so it follows you through the Loops.
 - [x] **I2. Data shards** [#88] (M). Glowing pickups along each Track, some in risky spots (top of the Wall-ride, high over a Gap's arc). A score-attack mode, or "12/15 found" per Track. Built as the collection: 10 per Track, placed by hand, no new mode.
 - [ ] ~~**I3. Style score** (M). Points for airtime, tricks (B1), upside-down time, Wall-ride and riding within 0.5 m of the edge, chained into a combo a respawn breaks.~~ Cut in wave 2: needs Air tricks.
 - [ ] ~~**I4. Drafting** (S). Tuck in behind the Ghost for a small speed pull. Only in a mode, since it makes times depend on the Ghost.~~ Cut in wave 2.

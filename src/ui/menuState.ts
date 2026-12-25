@@ -24,8 +24,8 @@ export interface MenuState {
   focus: number;
   lastFocus: Partial<Record<Screen, number>>; // so coming back to a screen restores its focus
   track: number;          // the last-raced Track (trackCount: the Grand tour): Track select starts on it
-  laps: number;           // Laps per run, set with ← → on Track select
-  mutator: MutatorId | null; // the Mutator on for the next run, or null; the Grand tour ignores it
+  laps: number;           // Laps per run (WAVE_LAPS: the Derezz wave), set with ← → on Track select
+  mutator: MutatorId | null; // the Mutator on for the next run, or null; the Grand tour and the Derezz wave ignore it
   armed: number;          // Reset times: the item waiting for its second press, or -1
   armedT: number;         // seconds left to press it again
   cleared: number | 'all' | 'tour' | 'settings' | null; // the last reset carried out, shown for CLEARED_TIME
@@ -36,6 +36,8 @@ export interface MenuState {
 
 export const ARM_TIME = 3, CLEARED_TIME = 2.5, FINISH_LOCK = 0.7;
 export const LAP_OPTIONS = [1, 3, 5], DEFAULT_LAPS = 3;
+export const WAVE_LAPS = Infinity; // the lap stepper's last stop: the Derezz wave, ridden until it ends
+export const LAP_STOPS = [...LAP_OPTIONS, WAVE_LAPS];
 export const initialMenu = (): MenuState => ({
   screen: null, focus: 0, lastFocus: {}, track: 0, laps: DEFAULT_LAPS, mutator: null, armed: -1, armedT: 0, cleared: null, clearedT: 0, lockT: 0, settingsFrom: 'menu',
 });
@@ -61,7 +63,7 @@ function open(s: MenuState, screen: Screen): MenuState {
 }
 const close = (s: MenuState): MenuState => ({ ...s, screen: null, armed: -1 });
 const step = (laps: number, dir: number) =>
-  LAP_OPTIONS[Math.min(LAP_OPTIONS.length - 1, Math.max(0, LAP_OPTIONS.indexOf(laps) + dir))];
+  LAP_STOPS[Math.min(LAP_STOPS.length - 1, Math.max(0, LAP_STOPS.indexOf(laps) + dir))];
 
 export function reduce(s: MenuState, a: Action, trackCount: number): [MenuState, Effect | null] {
   switch (a.type) {
@@ -97,7 +99,7 @@ export function reduce(s: MenuState, a: Action, trackCount: number): [MenuState,
     case 'pick': {
       const it = itemsFor(s.screen, trackCount)[s.focus];
       if (it === undefined || (s.screen === 'finish' && s.lockT > 0)) return [s, null];
-      if (typeof it === 'object' && 'track' in it) return [{ ...close(s), track: it.track }, { start: it.track, laps: s.laps, mutator: s.mutator ?? undefined }];
+      if (typeof it === 'object' && 'track' in it) return [{ ...close(s), track: it.track }, { start: it.track, laps: s.laps, mutator: (s.laps !== WAVE_LAPS && s.mutator) || undefined }];
       if (it === 'tour') return [{ ...close(s), track: trackCount }, { start: 'tour', laps: 1 }];
       if (it === 'mutator') return [{ ...s, mutator: stepMutator(s.mutator, 1) }, null];
       if (typeof it === 'object' && 'setting' in it) return [s, { setting: it.setting, dir: 1 }]; // Enter steps forward

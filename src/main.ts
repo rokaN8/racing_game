@@ -9,14 +9,15 @@ import { createGhost, migrateOldGhost, pilotRun, type Recording } from './ghost'
 import { MUTATOR_IDS, MUTATORS, mutated, stepWith, type MutatorId } from './mutators';
 import { openGhostStore } from './ghostStore';
 import { createDifficulty, shownLevel } from './difficulty';
-import { drawCenter, drawHud, drawMap, lapBanner, legBanner } from './hud';
+import { drawCenter, drawHud, drawMap, lapBanner, legBanner, waveBanner } from './hud';
 import { onGhostLine, onRespawn, readInput, rumble, stopRumble } from './input';
 import { createGhostLine, ghostLineOn, toggleGhostLine } from './render/ghostLine';
 import { css } from './render/palette';
 import { createExplosion, EXPLOSION_T } from './render/explosion';
 import { createBloom, createScene } from './render/scene';
+import { createWaveWall, WAVE_COLOR } from './render/wave';
 import { createSpeedFeel, type Hit } from './render/speedFeel';
-import { bakeTrack } from './track/bake';
+import { bakeTrack, sampleAt } from './track/bake';
 import { TRACKS, type TrackDef } from './track/tracks';
 import { bank, createRunStats, loadTotals, saveTotals } from './stats';
 import { loadFound, saveFound, shardPositions, touchedShard } from './shards';
@@ -25,7 +26,8 @@ import {
   DEFAULT_SETTINGS, FOV_DEG, gainOf, loadSettings, motionReduced, saveSettings, stepSetting, type SettingRow,
 } from './settings';
 import { createMenu } from './ui/menu';
-import { DEFAULT_LAPS, LAP_OPTIONS } from './ui/menuState';
+import { DEFAULT_LAPS, LAP_OPTIONS, WAVE_LAPS } from './ui/menuState';
+import { createWave, loadWave, rankWave, saveWave, type WaveEnd } from './wave';
 
 let storage: Storage | null = null, idb: IDBFactory | null = null;
 try { storage = localStorage; } catch { /* blocked: High scores live in memory only */ }
@@ -140,6 +142,11 @@ const LEG_BANNER = 2, TOUR_PILOT = tourPilotTime(TRACKS);
 let tour: { leg: number; legs: number[] } | null = null, legT = 0, tourScores = loadTour(storage, TRACKS.length);
 const touring = () => menu.track === worlds.length; // the Grand tour was the last thing picked on Track select
 const tourSoFar = () => (tour ? sum(tour.legs) : 0);
+// Derezz wave (docs/game-spec.md → Derezz wave): the wave while one is ridden, else null. Its runs have no Lap limit and
+// are never recorded, so the Ghost module and the High scores don't see them. waveEnd: how it ended, until Finish opens.
+let wave: ReturnType<typeof createWave> | null = null, waveEnd: WaveEnd | null = null;
+const waveScores = loadWave(storage), waveWall = createWaveWall();
+const waveTop = (id: string) => (waveScores[id] ??= []);
 function startTour() { tour = { leg: 0, legs: [] }; legT = 0; selectTrack(0, 1); }
 const again = () => (touring() ? startTour() : retry()); // Retry and Restart: a tour starts over from leg 1
 
@@ -148,13 +155,14 @@ function retry(keep = false) {
   if (!keep) bankRun(false);
   Object.assign(st, newState(w.T)); runStats.reset(st, keep); difficulty.start(w.track.id);
   ghost().restart();
+  wave = laps === WAVE_LAPS ? createWave(w.T.L, w.track.pilotTimes[1]) : null; waveEnd = null;
   w.trail.update(st.pos, st.quat, true, false);
   phase = 'countdown'; countT = COUNTDOWN; heldFor = null; split = null; liveGap = null; liveGapT = 0; bannerT = 0; lapsShown = 0; snap = true; wreckT = 0;
 }
 // The Pilot Ghost, while there's no Ghost of your own at this Track and lap count. Its run is built from the first run
 // that needs it, from its countdown, `ms` a frame (a 5-Lap run is ~30,000 physics steps), so it never drops a frame.
 function buildPilot(ms: number) {
-  if (!ghost().needsPilot) return;
+  if (wave || !ghost().needsPilot) return;
   const key = ghostKey(w.track.id, laps, mutator), run = pilots.get(key) ?? pilotRun(w.T, w.track.pilot, laps, mutator);
   pilots.set(key, run);
   for (const end = performance.now() + ms; ;) {
@@ -172,7 +180,7 @@ function selectTrack(i: number, n: number, keep = false, m: MutatorId | null = n
     w = thin;
   }
   w.scene.fog = fog ? new Fog((w.scene.background as Color).getHex(), ...fog) : null;
-  void ghost().load(); // once a session; the countdown covers the read
+  if (n !== WAVE_LAPS) void ghost().load(); // once a session; the countdown covers the read
   bloom.setScene(w.scene);
   document.body.classList.toggle('light', !!w.track.palette.light); // the HUD in black (index.html)
   retry(keep);
@@ -193,9 +201,17 @@ function finish() {
   menu.open('finish', { time, lapTimes, delta: prevBest === null ? null : time - prevBest, rank: ghost().lastRank, stats: bankRun(true) });
 }
 
+// The explosion has played out: rank the wave run and show it.
+function finishWave(end: WaveEnd) {
+  const id = w.track.id, dist = wave!.dist, prev = waveTop(id)[0]?.dist ?? null, r = rankWave(waveTop(id), dist, Date.now());
+  waveScores[id] = r.scores; saveWave(storage, waveScores); waveEnd = null;
+  menu.open('finish', { dist, end, lapTimes: [], delta: prev === null ? null : dist - prev, rank: r.rank, stats: bankRun(true) });
+}
+
 const menu = createMenu(document.getElementById('ui')!, worlds.map(x => ({
   name: x.track.name, kind: x.track.kind, ...x.outline, pilotTimes: x.track.pilotTimes,
   scores: (n, m) => ghostFor(x, n, m).scores, ideal: (n, m) => ghostFor(x, n, m).idealTime,
+  wave: () => waveTop(x.track.id), length: x.T.L,
   shards: () => ({ found: foundOn(x.track.id).size, total: x.shardAt.length }),
 })), effect => {
   if (effect === 'resume') return;
@@ -206,14 +222,18 @@ const menu = createMenu(document.getElementById('ui')!, worlds.map(x => ({
   if ('start' in effect) { tour = null; return effect.start === 'tour' ? startTour() : selectTrack(effect.start, effect.laps, false, effect.mutator); }
   if (effect.reset === 'tour' || effect.reset === 'all') { tourScores = []; saveTour(storage, tourScores); }
   if (effect.reset === 'tour') return;
-  for (const x of effect.reset === 'all' ? worlds : [worlds[effect.reset]]) for (const n of LAP_OPTIONS) for (const m of [null, ...MUTATOR_IDS]) ghostFor(x, n, m).clear();
+  for (const x of effect.reset === 'all' ? worlds : [worlds[effect.reset]]) {
+    waveScores[x.track.id] = [];
+    for (const n of LAP_OPTIONS) for (const m of [null, ...MUTATOR_IDS]) ghostFor(x, n, m).clear();
+  }
+  saveWave(storage, waveScores);
 }, pause, () => totals, row => SETTING_TEXT[row](), { scores: () => tourScores, pilotTime: TOUR_PILOT });
 menu.open('menu');
 // Pause (Esc / Start), and leaving the game mid-run: a hidden tab or the window losing focus (docs/game-spec.md →
 // Screens). Already on a screen, nothing changes. Stops any rumble, as no frame may come to do it while hidden.
 function pause() {
   if (menu.screen || phase === 'finished') return;
-  menu.open('pause', { raceTime: tourSoFar() + sum(ghost().run) + st.lapTime, lap: tour ? tour.leg + 1 : ghost().run.length + 1 });
+  menu.open('pause', { raceTime: tourSoFar() + sum(ghost().run) + st.lapTime, lap: tour ? tour.leg + 1 : ghost().run.length + 1, dist: wave?.dist ?? 0 });
   stopRumble();
 }
 addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
@@ -256,13 +276,24 @@ renderer.setAnimationLoop(now => {
   if (phase !== 'racing' || frozen || wreckT > 0) acc = 0; // nothing piles up to catch up on at GO, on Resume or after a crash
   while (acc >= DT) {
     stepWith(mutator, st, inp, difficulty.tuning, w.T, DT); acc -= DT; runStats.step(st, DT);
-    if (!mutator) difficulty.step(st, w.T.cpS.length); // a Mutator rides at the Track's level but never moves it
+    if (!mutator && !wave) difficulty.step(st, w.T.cpS.length); // a Mutator or the wave rides at the Track's level but never moves it
     const got = touchedShard(st.pos, w.shardAt, foundOn(w.track.id));
     if (got !== null) {
       foundOn(w.track.id).add(got); saveFound(storage, found);
       shardMsg = `Shard ${foundOn(w.track.id).size}/${w.shardAt.length}`; shardMsgT = 1.5;
       sfx.shard(); rumble(0, 0.3, 60);
       msgEl.classList.remove('pop'); void msgEl.offsetWidth; msgEl.classList.add('pop');
+    }
+    if (wave) {
+      const end = wave.step(st, DT);
+      if (end) { // the crash's explosion plays, then Finish opens (below); caught, the Bike goes the same way
+        if (end === 'caught') respawn(st, w.T, handling(), 'Derezzed');
+        phase = 'finished'; waveEnd = end; break;
+      }
+      if (wave.laps > lapsShown) { banner = waveBanner(wave.laps); bannerT = 2.4; }
+      lapsShown = wave.laps;
+      w.trail.update(st.pos, st.quat, trailRespawns !== st.respawns, st.boostT > 0); trailRespawns = st.respawns;
+      continue;
     }
     const s = ghost().record(st);
     if (s !== null) { split = s; splitT = 2; }
@@ -282,7 +313,8 @@ renderer.setAnimationLoop(now => {
     seenRespawns = st.respawns; snap = true;
   }
   if (!frozen) { wreckT -= frame; boom.update(frame); }
-  const wrecked = wreckT > 0;
+  if (waveEnd && wreckT <= 0 && !frozen) finishWave(waveEnd);
+  const wrecked = wreckT > 0 || (!!wave && phase === 'finished'); // a wave run ends with the Bike gone
 
   // Sound and rumble: one-shots when state changes ('>' so a retry's reset to zero is silent). Rumble only during a
   // run (the last Lap's still plays as Finish opens; Pause stops it), and a new one replaces the one playing, so these
@@ -324,7 +356,7 @@ renderer.setAnimationLoop(now => {
 
   shardMsgT -= frame;
   const showShard = shardMsgT > 0 && !(st.msgT > 0 && st.msgT > shardMsgT); // the newer message wins
-  msgEl.textContent = showShard ? shardMsg : st.msgT > 0 ? st.msg : '';
+  msgEl.textContent = wave && phase === 'finished' ? (waveEnd ? (waveEnd === 'caught' ? 'Derezzed' : 'Crashed') : '') : showShard ? shardMsg : st.msgT > 0 ? st.msg : '';
   msgEl.dataset.grade = showShard ? 'shard' : st.msgKind;
   w.updateShards(now / 1000, foundOn(w.track.id));
   goT -= frame; splitT -= frame; if (!frozen) bannerT -= frame;
@@ -337,12 +369,14 @@ renderer.setAnimationLoop(now => {
     w.bike.position.copy(st.pos); w.bike.quaternion.copy(shownQuat); w.updateBike(st, frame);
   }
   const run = ghost().run;
-  drawHud(st, shownQuat, splitT > 0 ? split : null, tour
+  drawHud(st, shownQuat, splitT > 0 ? split : null, wave
+    ? { time: wave.time, lap: wave.laps + 1, laps, best: null, liveGap: null, wave: { behind: wave.behind, best: waveTop(w.track.id)[0]?.dist ?? null } } : tour
     ? { time: tourSoFar() + sum(run) + st.lapTime, lap: tour.leg + 1, laps: worlds.length, best: ghost().bestTime, liveGap, unit: 'Leg' }
     : { time: sum(run) + st.lapTime, lap: run.length + 1, laps, best: ghost().bestTime, liveGap, mutator: mutator ? MUTATORS[mutator].name : undefined }, shownLevel(difficulty.level));
   w.ghostBike.visible = phase !== 'countdown' && ghost().pose(w.ghostBike.position, w.ghostBike.quaternion);
-  if (!frozen) drawMap(w.outline, st.pos, w.ghostBike.visible ? w.ghostBike.position : null);
-  if (phase === 'finished') finishCam(st, frame, reduced()); // docs/game-spec.md → Finish cam
+  waveWall(w.scene, w.T, wave && phase !== 'countdown' ? wave.at : null);
+  if (!frozen) drawMap(w.outline, st.pos, wave ? sampleAt(w.T, wave.at).p : w.ghostBike.visible ? w.ghostBike.position : null, wave ? WAVE_COLOR : undefined);
+  if (phase === 'finished' && !wave) finishCam(st, frame, reduced()); // docs/game-spec.md → Finish cam; a wave run's camera stays at the wreck
   else {
     if (!wrecked) { updateCamera(st, shownQuat, frame, snap); snap = false; } // held at the crash; snaps once it's over
     bloom.setSplit(speedFeel.update(w.scene, camera, st, frame, hit, reduced()));
