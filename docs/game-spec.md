@@ -43,6 +43,7 @@ Still no art or audio files: everything is drawn and synthesised in code.
 | Landing grades | Perfect ≤5° / Clean ≤20° / Sketchy ≤35°, coloured. A Perfect landing from a Gap Boosts 0.5 s. `TUNING` unchanged. | [Perfect landing and Landing grades](https://github.com/rokaN8/racing_game/issues/80) |
 | Adaptive difficulty | A level per Track, 1–10 on the HUD: up with clean riding, down with every respawn. It relaxes the slide damping and the landing tolerance. `TUNING` unchanged: it is level 1. | see Adaptive difficulty |
 | Grand tour | Every Track in order, one Lap each, one total: each leg a 1-Lap run (its Ghost, its top 5), a banner and the next countdown between legs. Its own top 5 in one key; Medals from the Pilot's 1-Lap times added up. | [Grand tour](https://github.com/rokaN8/racing_game/issues/91) |
+| Mutators | One optional twist on a run: Moon, Always Boost, Narrow or Blackout. Its own top 5 and Ghost per Track and lap count; no Medals. `TUNING` unchanged. | [Mutators](https://github.com/rokaN8/racing_game/issues/112) |
 | Settings | One Settings screen, from the Menu and Pause: Music and Sound volume, Reduce motion (Auto / On / Off), Field of view, Quality, FPS counter, Ghost line. Changes apply at once; one guarded key. M still mutes on top. | [Settings](https://github.com/rokaN8/racing_game/issues/89) |
 | Palettes | Primary, secondary and sky per Track. Darks derived in sRGB. Bike, Ghost and HUD stay fixed. | [Per-Track palettes](https://github.com/rokaN8/racing_game/issues/39) |
 | Track 1 name, milestones | Track 1 is **Overdrive**. Build order M9 → M13 below. | [Game spec hand-off](https://github.com/rokaN8/racing_game/issues/40) |
@@ -265,7 +266,7 @@ An HTML overlay over the frozen game. While it's open the HUD is hidden and the 
 - **Layout.** A left rail over a dark gradient on the left third: title, items, then key hints for that screen as key chips. The focused item is a slanted magenta bar with dark text. A detail panel on the right shows whatever the focused item is about; it shares the rail's top line, never runs under the rail, and scrolls inside itself rather than off screen. The game stays visible behind.
 - **Menu.** Logo, then Play · Stats · Settings · Controls. Coming back to it restores the last focus.
 - **Track select** (also where the High scores live).
-  - **Rail:** the lap count under the title (`‹ 3 Laps ›`, set with ← →, stopping at 1 and 5; 3 at boot), then name, kind and palette swatch per Track, then **Grand tour** (its Medal tag; the lap count doesn't apply), then a smaller Reset times. Focus starts on the last-raced Track (or the Grand tour).
+  - **Rail:** the lap count under the title (`‹ 3 Laps ›`, set with ← →, stopping at 1 and 5; 3 at boot), then name, kind and palette swatch per Track, then **Grand tour** (its Medal tag; the lap count doesn't apply), then the **Mutator** row (see Mutators), then a smaller Reset times. Focus starts on the last-raced Track (or the Grand tour).
   - **Grand tour panel:** the eleven legs in order with their swatches and your 1-Lap best on each, the Data shards found across them, the tour's top 5 (#1's leg times under it) and its four Medal targets.
   - **Rail Medal:** the Medal each Track's #1 earns at the current lap count, as a small tag before its swatch. A Track with every Data shard found also gets a magenta ◆ before it.
   - **Panel:** palette band, name, kind, a **top-down outline** of the whole Track (centred, scaled to the window height), the Data shards found ("Shards 7/10"), its top 5 at the current lap count, the Ideal time ("Ideal 1:58.40", while it isn't above #1), then the four Medal target times, the ones #1 has earned lit (Neon marked "beat the Pilot"). With no times yet: "No times yet. Beat the Pilot: your fastest run becomes your Ghost."
@@ -420,6 +421,25 @@ The Bike's handling helps less the better you ride (`src/difficulty.ts`). Each T
 - **Checks** (`test/difficulty.test.ts`, every Track): at the hardest the Pilot still rides a clean Lap in the same time, and a late, on/off steering rider crashes more than with the most help.
 - **Storage:** one localStorage key, `neon-racer.difficulty.v1`: `{ <trackId>: level }`, written at each change. Guarded like every key: blocked, missing or garbage reads as never ridden, a bad entry is skipped. Reset times leaves it.
 
+## Mutators
+
+An optional twist on a run, one at a time ([Mutators](https://github.com/rokaN8/racing_game/issues/112), `src/mutators.ts`). 🔒 New rules on top of the locked handling: a Mutator overrides the handling passed to `step`, or narrows or hides the Track, so `TUNING` and `physics.ts` never change.
+
+| Mutator | What it does |
+|---|---|
+| **Moon** (`moon`) | `airGravity` 12 → 6. A 55 m/s flight then carries just as far as a 78 m/s one does normally, the very end of a Landing deck, so Boosting off a Kicker overshoots. |
+| **Always Boost** (`boost`) | The Boost never runs out: 75 m/s, double accel, from GO and straight after a respawn. The Boost button does nothing, and Boost pads give no kick. |
+| **Narrow** (`narrow`) | Half the Track's half-width: 4 m across instead of 8. Its world is built the first time it's ridden. |
+| **Blackout** (`blackout`) | The Track, the scenery and the horizon fade into the sky from 15 m ahead of the camera, gone at 100 m. It goes by depth, so Track off to the side can still show. The minimap still shows. On Whiteout it is a white-out. |
+
+- **No brakes was dropped:** only Switchback and Hang Time ever need braking.
+- **Picking one:** the `Mutator ‹ Off ›` row on Track select, under the Grand tour. ← → step it, as do Enter and a click. While one is on, its name shows beside the lap count, on Pause, Finish and the HUD. It lasts the session, like the lap count. The Grand tour ignores it.
+- **Scores:** each has its own top 5, best Sectors and Ghost per Track and lap count, under the id `<trackId>.<mutator>` (see Storage). Reset times clears them with the Track's.
+- **Pilot Ghost:** the Pilot rides with the Mutator on. On Moon it never Boosts.
+- **No Medals:** their targets are baked for normal handling. Track select and Finish leave them out.
+- **Adaptive difficulty** applies at the Track's level, but the run doesn't move it. Data shards and stats count as usual.
+- **Checks** (`test/mutators.test.ts`): on every Track, with the most and the least help, the Pilot rides clean under each one.
+
 ## Settings
 
 One screen of settings ([Settings](https://github.com/rokaN8/racing_game/issues/89), `src/settings.ts`), opened from the Menu (Play · Stats · Settings · Controls) or Pause (Resume · Settings · Restart · Quit to Menu). Back returns to whichever opened it.
@@ -480,13 +500,13 @@ Every Track has a rival from the first run ([#61](https://github.com/rokaN8/raci
 
 ## Storage
 
-- **One key per Track and lap count:** `neon-racer.track.<id>.v1` (1 Lap: the key from before lap counts) or `neon-racer.track.<id>.<n>laps.v1`. In localStorage it holds `{ scores: [{ time, date, lapTimes }], sectors? }`, read at boot, so Track select, the HUD best and the Medals never wait. The same key holds the Ghost in the Ghost store ([Ghost storage on IndexedDB](https://github.com/rokaN8/racing_game/issues/74)).
+- **One key per Track and lap count** (and Mutator: `<id>` is then `<id>.<mutator>`): `neon-racer.track.<id>.v1` (1 Lap: the key from before lap counts) or `neon-racer.track.<id>.<n>laps.v1`. In localStorage it holds `{ scores: [{ time, date, lapTimes }], sectors? }`, read at boot, so Track select, the HUD best and the Medals never wait. The same key holds the Ghost in the Ghost store ([Ghost storage on IndexedDB](https://github.com/rokaN8/racing_game/issues/74)).
   - `scores` holds at most 5, fastest first. `time` is the run total, `lapTimes` each Lap's time (a 1-Lap score saved without it reads as `[time]`). `date` is epoch ms, shown in the local format.
   - `sectors` ([#65](https://github.com/rokaN8/racing_game/issues/65)): the best time ever ridden in each Sector, a Checkpoint pass to the next (each Lap's start line counts; the last ends at the finish), from every finished run, top 5 or not. Penalties count in their Sector. Garbage or a length other than Laps × Checkpoints loads as empty; the scores stay. Records from before have none, so the Ideal time counts runs from then on.
 - **Ghost store** (`src/ghostStore.ts`): IndexedDB database `neon-racer`, version 1, object store `ghosts`, keyed as above. Each value is `{ time, date, poses, splits, dist }`: the Ghost and the `time` and `date` of the #1 it belongs to. A stored Ghost that doesn't match `scores[0]` (or is garbage) is dropped, and the Pilot Ghost stands in, so scores and Ghost can't disagree. Opened on first use; a connection closes on `versionchange`, so it never blocks a newer tab's upgrade. `navigator.storage.persist()` isn't called (eviction is the same as localStorage's). Facts behind it: [IndexedDB for Ghost storage](https://github.com/rokaN8/racing_game/issues/73).
   - `poses`: Float32Array, 7 floats (position, quaternion) per physics step: the whole run, stored as is. `splits`: the run time at every Checkpoint pass of every Lap.
   - `dist` ([#63](https://github.com/rokaN8/racing_game/issues/63)): Float32Array of `[run distance, run time]` pairs at 10 Hz (every 12th step), plus the furthest point before each respawn sends the distance back, and the finish. Run distance = Laps done × Track length + `s`. The run time is kept because the run clock carries the penalties. ~2.4 % of a 5-Lap Ghost. A Ghost without it (or with garbage) plays and splits as before, with no live gap.
-  - **Loading:** a Track's Ghosts (every lap count) load when a run on it first starts, and stay for the session. The countdown covers the read. A Ghost that arrives after a run's first step waits for the next run; it never swaps in mid-run. Until it arrives the Pilot Ghost builds as usual.
+  - **Loading:** a Ghost loads when a run at its Track, lap count and Mutator first starts, and stays for the session. The countdown covers the read. A Ghost that arrives after a run's first step waits for the next run; it never swaps in mid-run. Until it arrives the Pilot Ghost builds as usual.
   - **Recording cap:** a run records at most 5 min a Lap (the Pilot's give-up too). A run past it still ranks, but keeps no Ghost.
 - **Ranking.** A finished run is inserted into the top 5. An equal time ranks below the existing one. A new #1 replaces the Ghost: the scores are written first, then the Ghost is put into the Ghost store. If that put fails, the Ghost lives in memory for the session.
 - **Reset.** Reset a Track = `removeItem` on its keys at every lap count, and a delete of their Ghosts (best effort: with no #1 a stored Ghost is never raced). Reset all = loop over `TRACKS`.
@@ -616,6 +636,7 @@ src/
   stats.ts                   # Run stats counted per physics step; Lifetime stats, banked into one key
   shards.ts                  # Data shards: positions, the pickup check, found shards in one key
   difficulty.ts              # Adaptive difficulty: the level per Track, its handling, its key
+  mutators.ts                # Mutators: what each one changes, stepping them, a physics step with one on
   settings.ts                # Settings: rows, stepping, their key
   tour.ts                    # Grand tour: its top 5, its key, the Pilot's tour time
   pilot.ts                   # headless pilots: steer to centre, brake for turns, Air control onto the flight path

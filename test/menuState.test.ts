@@ -72,15 +72,28 @@ describe('Menu state', () => {
     const r = run(select(), up, pick).s; // the last item
     expect(r.screen).toBe('reset');
     const b = run(r, back).s;
-    expect(b).toMatchObject({ screen: 'select', focus: N + 1 });
+    expect(b).toMatchObject({ screen: 'select', focus: N + 2 });
   });
 
   it('the Grand tour sits after the Tracks: it starts a 1-Lap tour, and Track select comes back to it', () => {
-    const at = run(select(), up, up).s; // Reset times, then the Grand tour above it
+    const at = run(select(), up, up, up).s; // Reset times, the Mutator, then the Grand tour above them
     const { s, effects } = run(at, right, pick); // the lap count doesn't apply
     expect(effects).toEqual([{ start: 'tour', laps: 1 }]);
     expect(s).toMatchObject({ screen: null, track: N });
     expect(run(s, open('select')).s.focus).toBe(N);
+  });
+
+  it('the Mutator row steps with ← → and Enter, wrapping; a Track starts with it, the Grand tour without', () => {
+    const at = run(select(), up, up).s;
+    expect(at).toMatchObject({ focus: N + 1, mutator: null });
+    expect(run(at, right).s).toMatchObject({ mutator: 'moon', laps: 3, focus: N + 1 });
+    expect(run(at, pick).s).toMatchObject({ mutator: 'moon', screen: 'select' });
+    expect(run(at, left).s.mutator).toBe('blackout');
+    expect(run(at, left, right).s.mutator).toBeNull();
+    const moon = run(at, right).s;
+    expect(run(moon, down, down, pick).effects).toEqual([{ start: 0, laps: 3, mutator: 'moon' }]);
+    expect(run(moon, up, pick).effects).toEqual([{ start: 'tour', laps: 1 }]);
+    expect(run(moon, down, down, right).s).toMatchObject({ laps: 5, mutator: 'moon' }); // on a Track, ← → are the Laps
   });
 
   it('Reset times has a Grand tour row; All Tracks comes last', () => {
