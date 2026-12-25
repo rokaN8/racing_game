@@ -103,7 +103,7 @@ Everything struck through below was cut while charting wave 2, or is 🔒 and no
 - [x] **E3. Wind and grip** [#86] (S). Wind rising with speed, a hollow tone while Airborne, a hiss near the Track edge that warns before you go off. Built as gusty wind, a tremolo air tone and rumble-strip pulses from 2 m out. *Touches:* `audio.ts`.
 - [ ] ~~**E4. More Songs** (S each). A Finish sting, a Pause loop, a second Song per Track. Songs are 16-step data. *Touches:* `audio/songs.ts`, `TrackDef`.~~ Cut in wave 2; the new Tracks' Songs come with #76.
 - [ ] ~~**E5. Gamepad-only audio** (S). A gamepad press doesn't unlock Web Audio in Chrome, so pad-only players stay silent (`ponytail:` in `audio.ts`). Show "Press any key or click for sound" once when a pad is the only input. *Touches:* `audio.ts`, `ui/menu.ts`.~~ Cut in wave 2.
-- [ ] **E6. Song preview** [#110] (S). Focusing a Track on Track select fades in its Song. *Touches:* `ui/menu.ts`, `main.ts`.
+- [x] **E6. Song preview** [#110] (S). Focusing a Track on Track select fades in its Song. *Touches:* `ui/menu.ts`, `main.ts`.
 
 ## F. Quality of life and platform
 

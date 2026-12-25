@@ -56,6 +56,18 @@ export function barPhase(song: Song, n: number, nextT: number, now: number): num
   return x < 0 || n === 0 ? null : (Math.min(x, n) % 16) / 16;
 }
 
+// Song preview (docs/game-spec.md → Songs): follows the Menu's focus once it has rested for PREVIEW_REST s, so scrolling
+// past Tracks starts none of their Songs. Call every frame with the focused Track (null: none); returns the one to play.
+export const PREVIEW_REST = 0.4;
+export function createPreview() {
+  let playing: number | null = null, next: number | null = null, rest = 0;
+  return (focused: number | null, dt: number) => {
+    if (focused !== next) { next = focused; rest = 0; } else rest += dt;
+    if (rest >= PREVIEW_REST) playing = next;
+    return playing;
+  };
+}
+
 // Slow and dreamy: soft pads, a lazy echoing arp, almost no drums.
 export const MENU_SONG: Song = {
   bpm: 84, echo: 0.5,

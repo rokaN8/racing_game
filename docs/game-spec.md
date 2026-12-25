@@ -545,7 +545,7 @@ Patterns are 16 characters, one per 16th note. A pure `stepEvents(song, n)` turn
 | Hobgoblin (Mountain King) | 132 | Em, B, 24 bars | The theme of Grieg's In the Hall of the Mountain King (1875, public domain) as a creeping music box over a plucked bass: from E, from B, from E again. Its melody is a `tune` |
 | Whiteout | 124 | Gmaj7 A Bm7 F♯m7 / Gmaj7 A D D, 16 bars | Sunny filter house: four-on-the-floor, an off-beat bass and an original syncopated melody that lifts for its second half. Its melody is a `tune` |
 
-**When each plays.** The Menu Song covers the Menu, Track select, Reset times and Controls. A Track's Song covers its countdown, race, Pause and Finish.
+**When each plays.** The Menu Song covers the Menu screens. On Track select, resting on a Track for 0.4 s previews its Song ([Song preview](https://github.com/rokaN8/racing_game/issues/110)), and picking it carries the Song on into the countdown; moving on keeps the last one playing until the focus rests again, so scrolling the list starts no Songs on the way. The Grand tour and Reset times rows, and every other Menu screen, bring the Menu Song back after the same 0.4 s. A Track's Song covers its countdown, race, Pause and Finish.
 
 **Switching.**
 - A change of Song **crossfades over 1.5 s**. Each sounding Song has its own bus and echo.
