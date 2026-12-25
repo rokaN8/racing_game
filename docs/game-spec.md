@@ -36,6 +36,7 @@ Still no art or audio files: everything is drawn and synthesised in code.
 | Knot | 3.3 km pentagram (720° right), no braking: crosses itself 5 times, alternating over (14 m) and under (in a Tunnel), a Double Loop and a Corkscrew upside down over one crossing. 5 Checkpoints, ~54 s. | [Knot layout](https://github.com/rokaN8/racing_game/issues/79) |
 | Sleighride | 3.8 km single loop shaped like a Christmas tree from above, no braking: Loop, three Gaps, a Double Loop, snowdrifts, two Tunnels (one round the final U-turn). 6 Checkpoints, ~60 s. Its own Christmas dressing, and Jingle Bells (public domain) as its Song. | |
 | Hobgoblin | 3.3 km single loop shaped like a bedsheet spook from above, no braking: Loop, three Gaps, a Corkscrew off a Boost pad, grave humps, two Tunnels. 6 Checkpoints, ~51 s. Its own Halloween dressing, and In the Hall of the Mountain King (public domain) as its Song. | |
+| Whiteout | 3.4 km single loop, anticlockwise, no braking: a long Corkscrew off a Boost pad, three Gaps, a Rollercoaster, a Helix down, a Loop, two Tunnels. 6 Checkpoints, ~53 s. The light theme: a black Track through a bright world, with its own Daylight dressing and a sunny house Song. | |
 | Rocket start | Throttle press begun in the last 0.25 s before GO launches at 15 m/s; held from earlier Stalls for 0.5 s. The Pilot always gets one. `TUNING` unchanged. | [Rocket start](https://github.com/rokaN8/racing_game/issues/81) |
 | Landing grades | Perfect ≤5° / Clean ≤20° / Sketchy ≤35°, coloured. A Perfect landing from a Gap Boosts 0.5 s. `TUNING` unchanged. | [Perfect landing and Landing grades](https://github.com/rokaN8/racing_game/issues/80) |
 | Grand tour | Every Track in order, one Lap each, one total: each leg a 1-Lap run (its Ghost, its top 5), a banner and the next countdown between legs. Its own top 5 in one key; Medals from the Pilot's 1-Lap times added up. | [Grand tour](https://github.com/rokaN8/racing_game/issues/91) |
@@ -49,29 +50,29 @@ Still no art or audio files: everything is drawn and synthesised in code.
 
 ```ts
 interface TrackDef {
-  id: 'allround' | 'technical' | 'bigair' | 'flow' | 'flight' | 'climb' | 'crossings' | 'festive' | 'spooky'; // stable: used in storage keys, never renamed
+  id: 'allround' | 'technical' | 'bigair' | 'flow' | 'flight' | 'climb' | 'crossings' | 'festive' | 'spooky' | 'light'; // stable: used in storage keys, never renamed
   name: string;                            // display name
-  kind: string;                            // shown under the name: 'All-rounder', 'Technical', 'Big air', 'Flow', 'Flight', 'Climb', 'Crossings', 'Christmas', 'Halloween'
+  kind: string;                            // shown under the name: 'All-rounder', 'Technical', 'Big air', 'Flow', 'Flight', 'Climb', 'Crossings', 'Christmas', 'Halloween', 'Light mode'
   cps: ControlPoint[]; gapSegments: number[]; checkpointCps: number[]; halfWidth: number;
   boostPads?: { cp: number; len: number }[]; // see Design rules → Boost pads
   tunnels?: { cp: number; len: number }[];   // see Design rules → Tunnels (looks only)
-  dressing?: 'christmas' | 'halloween';    // see Christmas dressing, Halloween dressing (looks only)
+  dressing?: 'christmas' | 'halloween' | 'daylight'; // see Christmas, Halloween and Daylight dressing (looks only)
   palette: Palette;                        // see Palettes
   song: Song;                              // see Songs
   shards: Shard[];                         // see Data shards: 10, by hand, never reordered
 }
-export const TRACKS: TrackDef[] = [overdrive, switchback, hangTime, slipstream, afterglow, vertigo, knot, sleighride, hobgoblin]; // this order everywhere
+export const TRACKS: TrackDef[] = [overdrive, switchback, hangTime, slipstream, afterglow, vertigo, knot, sleighride, hobgoblin, whiteout]; // this order everywhere
 ```
 
 One module per Track in `src/track/tracks/<id>.ts`. Physics already takes the baked Track as a parameter, so it doesn't change.
 
-| | Overdrive | Switchback | Hang Time | Slipstream | Afterglow | Vertigo | Knot | Sleighride | Hobgoblin |
-|---|---|---|---|---|---|---|---|---|---|
-| id · kind | `allround` · All-rounder | `technical` · Technical | `bigair` · Big air | `flow` · Flow | `flight` · Flight | `climb` · Climb | `crossings` · Crossings | `festive` · Christmas | `spooky` · Halloween |
-| Length | 2,251 m | 3,022 m | 3,240 m | 3,388 m | 3,329 m | 3,160 m | 3,344 m | 3,780 m | 3,297 m |
-| Clean Lap (pilot, Boost) | ~40 s | ~54 s | ~54 s | ~53 s | ~54 s | ~54 s | ~54 s | ~60 s | ~51 s |
-| Checkpoints | 4 | 7 | 7 | 6 | 7 | 5 | 5 | 6 | 6 |
-| Code | `src/track/tracks/allround.ts` (the POC's layout) | `src/track/tracks/technical.ts` | `src/track/tracks/bigair.ts` | `src/track/tracks/flow.ts` | `src/track/tracks/flight.ts` | `src/track/tracks/climb.ts` | `src/track/tracks/crossings.ts` | `src/track/tracks/festive.ts` | `src/track/tracks/spooky.ts` |
+| | Overdrive | Switchback | Hang Time | Slipstream | Afterglow | Vertigo | Knot | Sleighride | Hobgoblin | Whiteout |
+|---|---|---|---|---|---|---|---|---|---|---|
+| id · kind | `allround` · All-rounder | `technical` · Technical | `bigair` · Big air | `flow` · Flow | `flight` · Flight | `climb` · Climb | `crossings` · Crossings | `festive` · Christmas | `spooky` · Halloween | `light` · Light mode |
+| Length | 2,251 m | 3,022 m | 3,240 m | 3,388 m | 3,329 m | 3,160 m | 3,344 m | 3,780 m | 3,297 m | 3,371 m |
+| Clean Lap (pilot, Boost) | ~40 s | ~54 s | ~54 s | ~53 s | ~54 s | ~54 s | ~54 s | ~60 s | ~51 s | ~53 s |
+| Checkpoints | 4 | 7 | 7 | 6 | 7 | 5 | 5 | 6 | 6 | 6 |
+| Code | `src/track/tracks/allround.ts` (the POC's layout) | `src/track/tracks/technical.ts` | `src/track/tracks/bigair.ts` | `src/track/tracks/flow.ts` | `src/track/tracks/flight.ts` | `src/track/tracks/climb.ts` | `src/track/tracks/crossings.ts` | `src/track/tracks/festive.ts` | `src/track/tracks/spooky.ts` | `src/track/tracks/light.ts` |
 
 **Overdrive.** Today's Track as it is: Loop → right turn → Rollercoaster → left turn → Wall-ride → Gap B → right turn.
 
@@ -141,7 +142,13 @@ Checkpoints: start line, before the Loop, before the lift hill, on the treetop b
 
 Checkpoints: start line, after the Loop, on the head before the drop Gap, before the second drop Gap, before the hem's middle point, before its last point. Its Gaps' window runs to 78 m/s, not 76: Boosted off the lips it reaches 77.
 
-The exact pieces are in `src/track/tracks/technical.ts`, `src/track/tracks/bigair.ts`, `src/track/tracks/flow.ts`, `src/track/tracks/flight.ts`, `src/track/tracks/climb.ts`, `src/track/tracks/crossings.ts`, `src/track/tracks/festive.ts` and `src/track/tracks/spooky.ts`.
+**Whiteout** (single loop, 720° left, no crossings, no braking: every turn is an R60 sweeper, bank 28°, that holds even Boosted). Anticlockwise round a rectangle:
+- **Boost pad** (80 m) → **Corkscrew** (240 m, 80 m of it held upside down) → left → **level Gap** → **Rollercoaster** (10 m, then 8 m) → left
+- → a **lift hill** (+36 m) in a **Tunnel** → **drop Gap** (deck 12 m lower) → **Helix** (450° left, 24 m down) → **Loop** (R22) → **level Gap** → left → home through a **Tunnel**
+
+Checkpoints: start line, before the first Gap, before the lift hill, before the drop Gap, before the Loop, before the last Gap.
+
+The exact pieces are in `src/track/tracks/technical.ts`, `src/track/tracks/bigair.ts`, `src/track/tracks/flow.ts`, `src/track/tracks/flight.ts`, `src/track/tracks/climb.ts`, `src/track/tracks/crossings.ts`, `src/track/tracks/festive.ts`, `src/track/tracks/spooky.ts` and `src/track/tracks/light.ts`.
 
 ### Building Tracks 2 and 3: the turtle builder
 
@@ -241,7 +248,7 @@ An HTML overlay over the frozen game. While it's open the HUD is hidden and the 
 - **Menu.** Logo, then Play · Stats · Settings · Controls. Coming back to it restores the last focus.
 - **Track select** (also where the High scores live).
   - **Rail:** the lap count under the title (`‹ 3 Laps ›`, set with ← →, stopping at 1 and 5; 3 at boot), then name, kind and palette swatch per Track, then **Grand tour** (its Medal tag; the lap count doesn't apply), then a smaller Reset times. Focus starts on the last-raced Track (or the Grand tour).
-  - **Grand tour panel:** the nine legs in order with their swatches and your 1-Lap best on each, the Data shards found across them, the tour's top 5 (#1's leg times under it) and its four Medal targets.
+  - **Grand tour panel:** the ten legs in order with their swatches and your 1-Lap best on each, the Data shards found across them, the tour's top 5 (#1's leg times under it) and its four Medal targets.
   - **Rail Medal:** the Medal each Track's #1 earns at the current lap count, as a small tag before its swatch. A Track with every Data shard found also gets a magenta ◆ before it.
   - **Panel:** palette band, name, kind, a **top-down outline** of the whole Track (centred, scaled to the window height), the Data shards found ("Shards 7/10"), its top 5 at the current lap count, the Ideal time ("Ideal 1:58.40", while it isn't above #1), then the four Medal target times, the ones #1 has earned lit (Neon marked "beat the Pilot"). With no times yet: "No times yet. Beat the Pilot: your fastest run becomes your Ghost."
   - **Outline** (`ui/outline.ts`, shared with the HUD's minimap): drawn from the baked Track's x/z, with Gaps left open, the start line marked and a tick across each other Checkpoint, stroked in the palette gradient. +z points up the screen and the Bike's starting right is to the right.
@@ -249,7 +256,7 @@ An HTML overlay over the frozen game. While it's open the HUD is hidden and the 
 - **Controls.** The Keyboard | Gamepad table sits in the rail.
 - **Stats.** The Lifetime stats as a table in the rail (see Run stats). Esc / B back to the Menu. Not opened from Pause.
 - **Settings.** From the Menu or Pause (the run stays frozen); Esc / B back to whichever opened it. See Settings.
-- **Pause** (Esc / Start, or leaving the game mid-run: a hidden tab or the window losing focus during the countdown, a run or a crash, [#69](https://github.com/rokaN8/racing_game/issues/69); already on a screen, nothing changes). The rail shows the Track name, the Lap (past 1 Lap) and the run time so far (on a Grand tour: "Grand tour · Leg 3/9" and the tour's time so far), then Resume · Settings · Restart · Quit to Menu. Esc, Start or B resume. Quit to Menu resets the run.
+- **Pause** (Esc / Start, or leaving the game mid-run: a hidden tab or the window losing focus during the countdown, a run or a crash, [#69](https://github.com/rokaN8/racing_game/issues/69); already on a screen, nothing changes). The rail shows the Track name, the Lap (past 1 Lap) and the run time so far (on a Grand tour: "Grand tour · Leg 3/10" and the tour's time so far), then Resume · Settings · Restart · Quit to Menu. Esc, Start or B resume. Quit to Menu resets the run.
 - **Finish.**
   - **Rail head:** the Track and lap count in its palette colour, the run time, then the rank as a big numeral. A new #1 adds a slanted magenta NEW BEST tag that pops in, with the gain on the old best; otherwise the gap to the best. Outside the top 5 it says so instead of a rank. Under it, the Medal this run earned and the gap to the next one ("Gold · 0.41 to Neon", or "No Medal · 1.20 to Bronze"); a Medal better than the old #1's pops in like NEW BEST. Then Retry · Track select · Menu.
   - **Panel:** the Track's top 5 at this lap count with this run highlighted; outside the top 5, a dashed "You" row with the gap to #5. Then the Ideal time and how far #1 is off it ("Ideal 1:58.40 · best 1.10 off"), then each Lap's time, the first fastest tagged, then the run's Run stats (see Run stats). R / Y still retry.
@@ -310,6 +317,22 @@ Only on a Track with `dressing: 'halloween'` (Hobgoblin), on top of the usual sc
 - **In the air:** 36 flapping bats in a 420 m box round the camera, 400 green will-o'-wisps rising, and a witch and her cat on a broom circling 60 m above the Track's top once every 55 s.
 - **Reduced motion** holds the bats, wisps, spooks and witch still.
 
+## Light theme
+
+Only on a Track with `palette.light` (Whiteout): every other Track's look turned inside out. The deck stays near-black (`#0b0d12`); the sky, mountains and a solid floor are mixed up from a near-white sky instead of from black.
+
+- **No glow:** bloom is off, as the whole picture would bloom. What is drawn additively elsewhere would add to white and vanish, so the Light trail and the holo-board (a solid black board) blend normally, and the Speed feel's streaks are black. No stars.
+- **The Ghost Bike** is magenta, not white, and a little more solid.
+- **The HUD** turns to dark inks over a white fade in its corners (`body.light` in `index.html`); the countdown, banners and messages get a white halo, as they cross the black deck. The Menu, Pause and Finish screens stay dark, over a deeper shade.
+
+## Daylight dressing
+
+Only on a Track with `dressing: 'daylight'` (Whiteout), on top of the usual scenery (`render/daylight.ts`). Looks only.
+
+- **Props on the ground**, in turn, placed as the firs are: blocks, pyramids and drums painted in five solid colours, outlined in black.
+- **Hot-air balloons:** nine, striped, at least 30 m above the Track's top, bobbing and slowly turning. Reduced motion holds them still.
+- **Tunnels:** rings striped orange and black, like hazard tape.
+
 ## Trackside scenery and Rung ripple
 
 Render only, with no physics ([Trackside scenery and Rung ripple](https://github.com/rokaN8/racing_game/issues/84), `render/scenery.ts`). Picked from three on the prototype branch [`prototype/scenery`](https://github.com/rokaN8/racing_game/tree/prototype/scenery) (`?scenery=A|B|C`): C, far and big, so the deck stays clear.
@@ -350,10 +373,10 @@ Sound only, synth only, no files ([Wind and Ghost whoosh](https://github.com/rok
 Every Track back to back, one Lap each, one total ([Grand tour](https://github.com/rokaN8/racing_game/issues/91), `src/tour.ts`, run by `main.ts`). A Time trial run across all the Tracks, not a new race mode.
 
 - **A leg is a 1-Lap run** of its Track in `TRACKS` order, from its own 3-2-1 countdown (Rocket start included). It races that Track's 1-Lap Ghost (or the Pilot Ghost), and its time goes into that Track's 1-Lap top 5, so a leg can set your 1-Lap best and Ghost. Data shards are collected as on any run.
-- **Between legs:** the clock stops, and a banner shows "Leg 2/9" with the leg's time, the total so far and the next Track for 2 s. Then a cut to the next Track's start line and its countdown; the Songs crossfade. Pause is not taken during the banner.
-- **The HUD:** the run time is the tour's total so far; the Lap counter reads "Leg 3/9" ("Final leg" on the last). The final-Lap layer of Reactive music plays on leg 9 only.
+- **Between legs:** the clock stops, and a banner shows "Leg 2/10" with the leg's time, the total so far and the next Track for 2 s. Then a cut to the next Track's start line and its countdown; the Songs crossfade. Pause is not taken during the banner.
+- **The HUD:** the run time is the tour's total so far; the Lap counter reads "Leg 3/10" ("Final leg" on the last). The final-Lap layer of Reactive music plays on leg 10 only.
 - **Respawn, Pause, Retry, Quit:** respawns as on any run. Restart (Pause) and Retry (Finish, R / Y) start the whole tour again from leg 1. Quit to Menu or Track select throws the tour away: nothing goes to its top 5, while legs already finished stay in their Tracks' 1-Lap top 5.
-- **Finish** (after leg 9 only): "Grand tour · 9 Tracks", the total, its rank in the tour's top 5 or NEW BEST, the Medal, then the nine leg times (each Track's swatch, the fastest tagged) and the Run stats for the whole tour. The tour counts as one run finished in the Lifetime stats.
+- **Finish** (after leg 10 only): "Grand tour · 10 Tracks", the total, its rank in the tour's top 5 or NEW BEST, the Medal, then the ten leg times (each Track's swatch, the fastest tagged) and the Run stats for the whole tour. The tour counts as one run finished in the Lifetime stats.
 - **Top 5 and Medals:** one localStorage key, `neon-racer.tour.v1`: `[{ time, date, legs }]`, fastest first, an equal time below. No tour Ghost: each leg already races its Track's. The Medals are set as a Track's (see Medals) from `P` = the Pilot's 1-Lap times added up (`tourPilotTime`). Guarded like every key: garbage, a score with another number of legs, or blocked storage reads as none.
 
 ## Settings
@@ -440,7 +463,7 @@ Every Track has a rival from the first run ([#61](https://github.com/rokaN8/raci
 
 Built in M11: `src/render/palette.ts`.
 
-- **Shape.** A `Palette` is `{ primary, secondary, sky }`, as sRGB hex.
+- **Shape.** A `Palette` is `{ primary, secondary, sky, light? }`, the colours as sRGB hex. What follows is for the dark Tracks; `light` is under Light theme.
   - **primary:** Track edges, and the Menu swatch, band and outline start.
   - **secondary:** Checkpoint lines, the FINISH arch and banner text, and the Menu's second colour.
   - **sky:** a solid, very dark background. No gradient, no fog. The horizon is objects in front of it.
@@ -469,6 +492,7 @@ Built in M11: `src/render/palette.ts`.
 | Knot | `#c6ff00` | `#ff3ea5` | `#050a00` |
 | Sleighride | `#9fe8ff` | `#ff4d5e` | `#020714` |
 | Hobgoblin | `#a855ff` | `#ff7a00` | `#07020d` |
+| Whiteout (light theme) | `#0091ff` | `#ff4a10` | `#f4f9ff` |
 
 ## Songs
 
@@ -504,6 +528,7 @@ Patterns are 16 characters, one per 16th note. A pure `stepEvents(song, n)` turn
 | Knot (Acid knot) | 130 | Cm A♭ B♭ G | Tangled acid: a three-note sawtooth arp against the four-on-the-floor ([palettes and Songs](https://github.com/rokaN8/racing_game/issues/76)) |
 | Sleighride (Jingle Bells) | 108 | C F G D7, 32 bars | Verse then chorus of Jingle Bells (1857, public domain) as a music box over warm pads, a half-time beat and sleigh bells. Its melody is a `tune` |
 | Hobgoblin (Mountain King) | 132 | Em, B, 24 bars | The theme of Grieg's In the Hall of the Mountain King (1875, public domain) as a creeping music box over a plucked bass: from E, from B, from E again. Its melody is a `tune` |
+| Whiteout | 124 | Gmaj7 A Bm7 F♯m7 / Gmaj7 A D D, 16 bars | Sunny filter house: four-on-the-floor, an off-beat bass and an original syncopated melody that lifts for its second half. Its melody is a `tune` |
 
 **When each plays.** The Menu Song covers the Menu, Track select, Reset times and Controls. A Track's Song covers its countdown, race, Pause and Finish.
 
@@ -528,13 +553,15 @@ src/
   track/tracks/flight.ts     # Afterglow (turtle pieces)
   track/tracks/festive.ts    # Sleighride (turtle pieces)
   track/tracks/spooky.ts     # Hobgoblin (turtle pieces)
+  track/tracks/light.ts      # Whiteout (turtle pieces)
   track/tracks/index.ts      # TrackDef, TRACKS
   track/turtle.ts            # turtle builder: straights, arcs, Kickers, Gaps, Loops, free-straight closing
   render/palette.ts          # Palette, derive()
   render/scenery.ts          # Trackside scenery placement and the Rung ripple's glow
-  render/dressing.ts         # shared by the two below: prop spots, bulbs, flakes, outline figures
+  render/dressing.ts         # shared by the three below: prop spots, bulbs, flakes, outline figures
   render/festive.ts          # Christmas dressing: firs, fairy lights, snow, the sleigh
   render/spooky.ts           # Halloween dressing: jack-o'-lanterns, spooks, bats, the witch
+  render/daylight.ts         # Daylight dressing: painted blocks, hot-air balloons
   audio.ts                   # engine, Wind, sfx, sequencer playing a Song; crossfade, muffle
   audio/wind.ts              # Wind and Ghost whoosh rules: rumble strip, gust, what a pass is
   audio/react.ts             # Reactive music: the mix for the ride, when the final-Lap layer plays, its notes

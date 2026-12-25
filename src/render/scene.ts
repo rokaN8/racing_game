@@ -1,7 +1,7 @@
 // Track ribbon and thick neon edges, Rung ripple and Trackside scenery (render/scenery.ts), Bike and Ghost Bike (from bike.ts), grid floor, Light trail, bloom.
 import {
   AdditiveBlending, BufferAttribute, BufferGeometry, CanvasTexture, Color, DoubleSide, Float32BufferAttribute,
-  GridHelper, Group, HalfFloatType, LineBasicMaterial, LineSegments, Matrix4, Mesh, MeshBasicMaterial, PlaneGeometry, Points,
+  GridHelper, Group, HalfFloatType, LineBasicMaterial, LineSegments, Matrix4, Mesh, MeshBasicMaterial, NormalBlending, PlaneGeometry, Points,
   PointsMaterial, Quaternion, Scene, SRGBColorSpace, Vector2, Vector3,
   WebGLRenderTarget,
   type Camera, type Object3D, type WebGLRenderer,
@@ -17,19 +17,22 @@ import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
 import { sampleAt, type Track } from '../track/bake';
 import { createBikeModels, TRAIL_ANCHOR } from './bike';
+import { buildDaylight } from './daylight';
+import type { Dressing } from './dressing';
 import { buildFestive } from './festive';
 import { buildSpooky } from './spooky';
 import { buildScenery, rippleGlow } from './scenery';
-import { color, css, derive, type Palette } from './palette';
+import { color, css, derive, INK, type Palette } from './palette';
 
 // Tunnel arch: radius, centre height over the deck, strand count (a ring clears the deck edges by ~1.5 m)
 const TUNNEL_R = 6.5, TUNNEL_H = 1.5, TUNNEL_STRANDS = 8;
 
 // Every colour comes from the Track's palette (render/palette.ts); the Bike, Ghost and Light trail stay fixed.
-export function createScene(T: Track, palette: Palette, name: string, shardAt: readonly Vector3[] = [], dressing?: 'christmas' | 'halloween') {
+export function createScene(T: Track, palette: Palette, name: string, shardAt: readonly Vector3[] = [], dressing?: Dressing) {
   const c = derive(palette);
   const scene = new Scene();
   scene.background = color(c.sky);
+  scene.userData.light = c.light; // read by what moves between scenes: bloom, Speed feel
   const lineMats: LineMaterial[] = [];
 
   const verts: number[] = [], idx: number[] = [], edge: Vector3[] = [], rungs: Vector3[] = [], rungS: number[] = [], cps: Vector3[] = [];
@@ -95,26 +98,30 @@ export function createScene(T: Track, palette: Palette, name: string, shardAt: r
     for (let r = 0; r <= n; r++) for (let k = 0; k < 24; k++) (dressing && k % 4 > 1 ? stripes : rings).push(arc(t.s + (t.len * r) / n, k / 24), arc(t.s + (t.len * r) / n, (k + 1) / 24));
   }
   if (strands.length) { thick(strands, c.tunnel, 2); thick(rings, c.accent, dressing ? 6 : 3); }
-  if (stripes.length) thick(stripes, dressing === 'christmas' ? 0xc8c8c8 : 0x3fbf3a, 6); // candy canes, or slime
+  if (stripes.length) thick(stripes, { christmas: 0xc8c8c8, halloween: 0x3fbf3a, daylight: INK }[dressing!], 6); // candy canes, slime, hazard tape
   finishBanner(T, scene, thick, c.accent, c.fill);
   buildScenery(T, scene, thick, name, c);
-  const updateDressing = dressing && { christmas: buildFestive, halloween: buildSpooky }[dressing](T, scene, thick);
+  const updateDressing = dressing && { christmas: buildFestive, halloween: buildSpooky, daylight: buildDaylight }[dressing](T, scene, thick);
 
   const grid = new GridHelper(3000, 150, c.gridMajor, c.gridMinor);
   grid.position.y = T.minY - 2; scene.add(grid);
+  if (c.light) { // a solid floor in the mountains' fill: against a bright sky, the end of their skirt would show through the grid
+    const floor = new Mesh(new PlaneGeometry(8000, 8000).rotateX(-Math.PI / 2), new MeshBasicMaterial({ color: c.mountainFill, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }));
+    floor.position.y = grid.position.y - 0.1; scene.add(floor);
+  }
   const horizon = createHorizon(c, Math.atan2(T.tan[0].x, T.tan[0].z));
   scene.add(horizon);
 
   const shards = createShards(scene, shardAt, c.accent);
 
-  const bikeModels = createBikeModels(m => lineMats.push(m));
+  const bikeModels = createBikeModels(m => lineMats.push(m), c.light);
   const { bike, ghostBike } = bikeModels;
   ghostBike.visible = false; // hidden until there is a best Lap to replay
   scene.add(bike, ghostBike);
 
   // thick lines are sized in pixels, so they need the canvas size
   const resizeLines = (w: number, h: number) => { for (const m of lineMats) m.resolution.set(w, h); };
-  return { scene, bike, ghostBike, updateBike: bikeModels.update, trail: createTrail(scene), resizeLines, pulse, ripple, horizon, updateShards: shards, updateDressing };
+  return { scene, bike, ghostBike, updateBike: bikeModels.update, trail: createTrail(scene, c.light), resizeLines, pulse, ripple, horizon, updateShards: shards, updateDressing };
 }
 
 // Data shards (docs/game-spec.md → Data shards): a spinning outline diamond (an octahedron, with a smaller one inside)
@@ -175,9 +182,9 @@ function createHorizon(c: ReturnType<typeof derive>, heading: number) {
   fillMesh.scale.setScalar(1.01);
   group.add(fillMesh, new LineSegments(new BufferGeometry().setFromPoints(lines), new LineBasicMaterial({ color: c.mountain })));
 
-  // Stars: dim points on a dome, any that fall behind the mountains hidden by them.
+  // Stars: dim points on a dome, any that fall behind the mountains hidden by them. None by day.
   const starPos: number[] = [], starCol: number[] = [], tint = new Color();
-  for (let i = 0; i < STARS; i++) {
+  for (let i = 0; i < (c.light ? 0 : STARS); i++) {
     const el = Math.asin(0.05 + 0.9 * Math.random()), a = Math.random() * 2 * Math.PI;
     starPos.push(...at(a, STAR_R * Math.cos(el), STAR_R * Math.sin(el)).toArray());
     starCol.push(...tint.setHex(c.star).multiplyScalar(0.3 + 0.7 * Math.random()).toArray());
@@ -223,23 +230,24 @@ function finishBanner(T: Track, scene: Scene, thick: (pts: Vector3[], color: num
   scene.add(panel);
 }
 
-// Light trail: visual-only ribbon from the Bike's tail, newest point first, fading to black (additive, so black = gone).
+// Light trail: visual-only ribbon from the Bike's tail, newest point first, fading out by alpha (additive; blended
+// normally on a light Track, where adding to white shows nothing).
 // One point per 120 Hz physics step, so its length is the same at any frame rate. Cyan, red where it was laid
 // while Boosting.
 const TRAIL_N = 180, TRAIL_HALF_WIDTH = 0.25; // 1.5 s
 const CYAN = [0, 1, 1], RED = [1, 0.1, 0.1]; // red: no Track palette uses it (#ff1a1a)
-function createTrail(scene: Scene) {
-  const pos = new Float32Array(TRAIL_N * 6), col = new Float32Array(TRAIL_N * 6), idx: number[] = [];
+function createTrail(scene: Scene, light: boolean) {
+  const pos = new Float32Array(TRAIL_N * 6), col = new Float32Array(TRAIL_N * 8), idx: number[] = [];
   const fade = new Float32Array(TRAIL_N), tint = new Float32Array(TRAIL_N * 3); // per point: brightness, colour
   for (let i = 0; i < TRAIL_N; i++) {
     fade[i] = 0.6 * (1 - i / (TRAIL_N - 1)) ** 2; // 0.6: peak brightness, keeps its bloom soft
     if (i < TRAIL_N - 1) idx.push(2 * i, 2 * i + 2, 2 * i + 1, 2 * i + 1, 2 * i + 2, 2 * i + 3);
   }
   const g = new BufferGeometry();
-  const posAttr = new BufferAttribute(pos, 3), colAttr = new BufferAttribute(col, 3);
+  const posAttr = new BufferAttribute(pos, 3), colAttr = new BufferAttribute(col, 4); // rgba
   g.setAttribute('position', posAttr); g.setAttribute('color', colAttr); g.setIndex(idx);
   const mesh = new Mesh(g, new MeshBasicMaterial({
-    vertexColors: true, blending: AdditiveBlending, transparent: true, depthWrite: false, side: DoubleSide,
+    vertexColors: true, blending: light ? NormalBlending : AdditiveBlending, transparent: true, depthWrite: false, side: DoubleSide,
   }));
   mesh.frustumCulled = false; scene.add(mesh);
 
@@ -255,7 +263,7 @@ function createTrail(scene: Scene) {
       const h = tailEdge(p, q), c = boost ? RED : CYAN;
       if (snap) for (let i = 0; i < TRAIL_N; i++) { pos.set(h, i * 6); tint.set(c, i * 3); }
       else { pos.copyWithin(6, 0, pos.length - 6); pos.set(h, 0); tint.copyWithin(3, 0, tint.length - 3); tint.set(c, 0); }
-      for (let i = 0; i < TRAIL_N; i++) for (let k = 0; k < 3; k++) col[i * 6 + k] = col[i * 6 + 3 + k] = tint[i * 3 + k] * fade[i];
+      for (let i = 0; i < TRAIL_N; i++) for (let k = 0; k < 4; k++) col[i * 8 + k] = col[i * 8 + 4 + k] = k < 3 ? tint[i * 3 + k] : fade[i];
       posAttr.needsUpdate = colAttr.needsUpdate = true;
     },
   };
@@ -264,6 +272,7 @@ function createTrail(scene: Scene) {
 // ponytail: "selective" bloom by luminance threshold, not bloom layers: every non-neon surface is near-black
 // (Track fill, rungs, grid, the horizon's mountains and stars sit below the threshold), so only the neon glows, plus the
 // horizon's sun, dimmed so it blooms only a little. Switch to layers if a bright non-glow object appears.
+// On a light Track everything would glow, so bloom is off there.
 export function createBloom(renderer: WebGLRenderer, scene: Scene, camera: Camera) {
   // own MSAA target: the composer's default has none, which would undo the renderer's antialias
   const composer = new EffectComposer(renderer, new WebGLRenderTarget(1, 1, { samples: 4, type: HalfFloatType }));
@@ -274,7 +283,7 @@ export function createBloom(renderer: WebGLRenderer, scene: Scene, camera: Camer
   return {
     render: () => composer.render(),
     setSplit(k: number) { split.uniforms.amount.value = k; split.enabled = k > 0; }, // docs/game-spec.md → Speed feel
-    setScene(s: Scene) { scenePass.scene = s; }, // each Track has its own scene, built at boot
+    setScene(s: Scene) { scenePass.scene = s; bloom.enabled = !s.userData.light; }, // each Track has its own scene, built at boot
     resize(w: number, h: number) {
       composer.setPixelRatio(renderer.getPixelRatio());
       composer.setSize(w, h);

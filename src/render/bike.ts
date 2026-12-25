@@ -37,12 +37,14 @@ const arc = (cz: number, from: number, to: number): [number, number][] => {
   return pts;
 };
 
-function build(ghost: boolean, reg: (m: LineMaterial) => void) {
-  const ghostMesh = new MeshBasicMaterial({ color: WHITE, transparent: true, opacity: 0.15, depthWrite: false });
+// light: a light Track, where a white Ghost would vanish against the sky: a stronger magenta one
+function build(ghost: boolean, reg: (m: LineMaterial) => void, light: boolean) {
+  const [gColor, gFill, gEdge] = light ? [0xff2bd6, 0.3, 0.8] : [WHITE, 0.15, 0.35];
+  const ghostMesh = new MeshBasicMaterial({ color: gColor, transparent: true, opacity: gFill, depthWrite: false });
   const glowMat = (color: number) => (ghost ? ghostMesh : new MeshBasicMaterial({ color }));
   const fill = ghost ? ghostMesh
     : new MeshBasicMaterial({ color: FILL, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
-  const edges = new LineMaterial(ghost ? { color: WHITE, linewidth: 2, transparent: true, opacity: 0.35, depthWrite: false }
+  const edges = new LineMaterial(ghost ? { color: gColor, linewidth: 2, transparent: true, opacity: gEdge, depthWrite: false }
     : { color: EDGE, linewidth: 2 }); // linewidth in pixels
   reg(edges);
   const rings = glowMat(CYAN), tailMat = glowMat(TAIL);
@@ -94,8 +96,8 @@ function build(ghost: boolean, reg: (m: LineMaterial) => void) {
   return { root, lean, spinners, edges, rings, tail, tailMat };
 }
 
-export function createBikeModels(reg: (m: LineMaterial) => void) {
-  const b = build(false, reg), ghost = build(true, reg);
+export function createBikeModels(reg: (m: LineMaterial) => void, light: boolean) {
+  const b = build(false, reg, light), ghost = build(true, reg, light);
   let spinRate = 0, angle = 0, prevLat = 0;
   const edgeC = new Color(EDGE), cyan = new Color(CYAN), white = new Color(WHITE), tailC = new Color(TAIL), flareC = new Color(TAIL_FLARE);
   const prevFwd = new Vector3(0, 0, 1), fwd = new Vector3(), up = new Vector3();

@@ -45,17 +45,24 @@ describe('Palettes', () => {
 
   it("derives Overdrive's darks in sRGB", () => {
     expect(derive(overdrive.palette)).toEqual({
-      edge: 0xff2bd6, accent: 0xffe600, sky: 0x000000,
+      light: false, edge: 0xff2bd6, accent: 0xffe600, sky: 0x000000,
       fill: 0x0f030d, rungs: 0x4d0d40, tunnel: 0x991a80, gridMajor: 0x38092f, gridMinor: 0x1a0415,
       sunTop: 0x998a00, sunBottom: 0x991a80, mountain: 0x590f4b, mountainFill: 0x080106, star: 0x666666,
     });
   });
 
-  it.each(TRACKS)('$name: only the neon glows (sky, fill, rungs, grid and the horizon mountains and stars sit below the bloom threshold)', t => {
+  it.each(TRACKS.filter(t => !t.palette.light))('$name: only the neon glows (sky, fill, rungs, grid and the horizon mountains and stars sit below the bloom threshold)', t => {
     const c = derive(t.palette);
     for (const k of ['sky', 'fill', 'rungs', 'gridMajor', 'gridMinor'] as const) expect(lum(c[k]), k).toBeLessThan(BLOOM_THRESHOLD / 2);
     // the horizon: small and far off, so it only has to stay under the threshold, not the Track's half-margin
     for (const k of ['mountain', 'mountainFill', 'star'] as const) expect(lum(c[k]), k).toBeLessThan(BLOOM_THRESHOLD);
     for (const k of ['edge', 'accent'] as const) expect(lum(c[k]), k).toBeGreaterThan(BLOOM_THRESHOLD);
+  });
+
+  it.each(TRACKS.filter(t => t.palette.light))('$name: a black deck through a bright world, with edges that stand out from both', t => {
+    const c = derive(t.palette), contrast = (a: number, b: number) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05);
+    for (const k of ['sky', 'mountainFill'] as const) expect(lum(c[k]), k).toBeGreaterThan(0.6);
+    for (const k of ['fill', 'rungs'] as const) expect(lum(c[k]), k).toBeLessThan(0.05);
+    for (const k of ['edge', 'accent'] as const) for (const bg of [c.sky, c.fill]) expect(contrast(c[k], bg), k).toBeGreaterThan(3);
   });
 });

@@ -95,6 +95,15 @@
       }
       #attitude { position: fixed; right: 16px; bottom: 16px; pointer-events: none; }
       #attitude[hidden] { display: none; }
+      /* The light theme (docs/game-spec.md → Light theme): the HUD in dark inks over a white fade; the screens stay dark, over a deeper shade. */
+      body.light :is(#hud, #center, #msg) { --cyan: #0063b8; --ink: #0b0d12; --magenta: #c4008f; --boost: #d40000; --ahead: #007a35; --behind: #c80000; --sketchy: #a34f00; }
+      body.light #hud, body.light #hud * { text-shadow: none !important; }
+      body.light :is(#center, #msg), body.light #center * { text-shadow: 0 0 3px #fff, 0 0 14px #fff, 0 0 14px #fff !important; } /* a white halo: they cross the black deck */
+      body.light #hud::before { height: 240px; background: radial-gradient(ellipse 380px 230px at 0 0, #fffe 55%, #fff0), radial-gradient(ellipse 260px 160px at 100% 0, #fffe 45%, #fff0); } /* corners only, so the deck stays black */
+      body.light #hud::after { background: radial-gradient(ellipse 340px 170px at 0 100%, #fffe 60%, #fff0); }
+      body.light #hud .final { color: #fff; } body.light #minimap { background: #0b0d12e6; }
+      body.light #h-meter { background: #0063b833; } body.light #hud[data-boost="charging"] #h-meter i { background: #0063b899; } body.light #hud[data-boost="on"] #h-boost { color: var(--boost); }
+      body.light #ui { background: linear-gradient(90deg, #000 0%, #000e 34%, #0000 60%); } body.light #ui .panel { background-color: #000e; }
       /* Menu, Pause, Finish: the side-rail overlay (src/ui/menu.ts). The game stays visible on the right. */
       body.ui-open #hud, body.ui-open #center, body.ui-open #msg, body.ui-open #attitude { visibility: hidden; }
       /* Same lettering and language as the HUD: Oxanium, tracked caps labels, ink numbers with a cyan glow, slanted accents. */
@@ -122,7 +131,7 @@
       #ui .item { position: relative; isolation: isolate; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 16px;
                   font-size: 20px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--ink); text-shadow: none; opacity: .65;
                   white-space: nowrap; }
-      @media (max-height: 800px) { #ui .rail { padding-top: 6vh; padding-bottom: 4vh; } #ui .item { padding-block: 4px; } } /* the whole Track list and its hints fit at 720 */
+      @media (max-height: 800px) { #ui .rail { padding-top: 6vh; padding-bottom: 4vh; } #ui .item { padding-block: 3px; } } /* the whole Track list and its hints fit at 720 */
       #ui .item > span { overflow: hidden; text-overflow: ellipsis; }
       #ui .item::before { content: ''; position: absolute; inset: 0; z-index: -1; transform: skewX(-14deg); } /* the focus bar, slanted like the HUD */
       #ui .item small { color: inherit; opacity: .85; text-transform: none; letter-spacing: .02em; }

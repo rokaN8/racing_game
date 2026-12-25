@@ -84,6 +84,10 @@
 
 **Halloween dressing** — What Hobgoblin wears on top of its scenery: jack-o'-lanterns (one giant), bare trees, gravestones with a spook over each, bats, will-o'-wisps, slime-striped Tunnel rings and a witch circling overhead. Looks only. A **spook** is only decoration, never a Ghost.
 
+**Light theme** — Whiteout's look, every other Track's turned inside out: a black Track through a bright world, with no glow and a dark HUD.
+
+**Daylight dressing** — What Whiteout wears on top of its scenery: brightly painted blocks, pyramids and drums with black outlines, striped hot-air balloons, and orange-and-black Tunnel rings. Looks only.
+
 **Rung ripple** — The rungs lighting up block by block ahead of the Bike in time with the Song, once a bar.
 
 **Ghost line** — Your Ghost's path drawn faintly as dots on the Track ahead of you, showing the line it took. Optional; only for a Ghost of your own.

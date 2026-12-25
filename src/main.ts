@@ -153,6 +153,7 @@ function selectTrack(i: number, n: number, keep = false) {
   w = worlds[i]; laps = n;
   for (const g of Object.values(w.ghosts)) void g.load(); // once a session; the countdown covers the read
   bloom.setScene(w.scene);
+  document.body.classList.toggle('light', !!w.track.palette.light); // the HUD in black (index.html)
   retry(keep);
 }
 function finish() {

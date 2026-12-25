@@ -4,7 +4,8 @@ import { Color } from 'three';
 export interface Palette {
   primary: number;   // Track edges; first Menu colour (swatch, band, outline)
   secondary: number; // Checkpoint lines, FINISH arch and text; second Menu colour
-  sky: number;       // solid, very dark background
+  sky: number;       // solid background: very dark, or near white with `light`
+  light?: boolean;   // the light theme: a black Track through a bright world (docs/game-spec.md → Light theme)
 }
 
 // Mixed byte-wise in sRGB, as the hex is authored: mixing in linear space makes the darks far brighter, and they bloom.
@@ -14,10 +15,19 @@ const mix = (a: number, b: number, k: number) =>
     return out | (Math.round(ca + (cb - ca) * k) << sh);
   }, 0);
 
+export const INK = 0x0b0d12; // the light theme's black
+
 // Every colour a Track's scene uses. The darks stay below the bloom threshold, so only the neon glows.
 export function derive(p: Palette) {
+  if (p.light) return { // deck near-black as ever, but the world is mixed from a bright sky instead of from black
+    light: true, edge: p.primary, accent: p.secondary, sky: p.sky,
+    fill: INK, rungs: mix(INK, p.primary, 0.35), tunnel: mix(p.sky, p.primary, 0.7),
+    gridMajor: mix(p.sky, p.primary, 0.6), gridMinor: mix(p.sky, p.primary, 0.4),
+    sunTop: mix(p.sky, p.secondary, 0.5), sunBottom: p.secondary,
+    mountain: mix(p.sky, p.primary, 0.6), mountainFill: mix(p.sky, p.primary, 0.2), star: p.sky,
+  };
   return {
-    edge: p.primary, accent: p.secondary, sky: p.sky,
+    light: false, edge: p.primary, accent: p.secondary, sky: p.sky,
     fill: mix(p.sky, p.primary, 0.06), rungs: mix(0, p.primary, 0.3), tunnel: mix(0, p.primary, 0.6), // Tunnel strands: a softer glow than the edges
     gridMajor: mix(0, p.primary, 0.22), gridMinor: mix(0, p.primary, 0.1),
     // the horizon: a dimmed sun that only blooms a little, mountains and stars below the threshold

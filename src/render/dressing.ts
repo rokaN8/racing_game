@@ -1,4 +1,4 @@
-// What a dressed Track's scenery shares (docs/game-spec.md → Christmas dressing, Halloween dressing): spots for props on
+// What a dressed Track's scenery shares (docs/game-spec.md → Christmas, Halloween and Daylight dressing): spots for props on
 // the ground, bulbs along the edges, flakes round the camera, outline figures and their circling flight. Looks only:
 // physics never sees any of it. Placement is pure (tested headlessly).
 import { BufferAttribute, BufferGeometry, CanvasTexture, Color, Group, LineBasicMaterial, LineSegments, MathUtils, Points, PointsMaterial, Vector3, type Object3D, type Scene } from 'three';
@@ -9,6 +9,7 @@ const PROP_EVERY = 45, PROP_OUT = [14, 26, 38], PROP_H = [16, 24, 20, 30]; // m 
 const LIGHT_EVERY = 8;
 const BOX = 140, NEAR = 6; // flakes fill a box round the camera, none nearer than NEAR
 
+export type Dressing = 'christmas' | 'halloween' | 'daylight';
 export type Thick = (pts: Vector3[], color: number, px: number, parent?: Object3D) => void;
 
 export interface Prop { x: number; z: number; h: number; r: number }

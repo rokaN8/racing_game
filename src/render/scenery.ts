@@ -2,9 +2,9 @@
 // so a TrackDef never lists it: lattice light towers either side of every Loop and Corkscrew, a beacon tower off each
 // Checkpoint, one giant holo-board with the Track's name by the start. Outline only, far and big, so the deck stays
 // clear. Placement is pure (tested headlessly); buildScenery draws it.
-import { AdditiveBlending, CanvasTexture, DoubleSide, Matrix4, Mesh, MeshBasicMaterial, PlaneGeometry, Vector3, type Scene } from 'three';
+import { AdditiveBlending, CanvasTexture, DoubleSide, Matrix4, Mesh, MeshBasicMaterial, NormalBlending, PlaneGeometry, Vector3, type Scene } from 'three';
 import { sampleAt, type Track } from '../track/bake';
-import { css } from './palette';
+import { css, INK } from './palette';
 
 const LOOP_OUT = 16, LOOP_UP = 15, LOOP_R = 1.5;      // Loop towers: past the edge, above the Loop's top, half-width
 const CP_OUT = 25, CP_UP = 25, CP_MIN = 40, CP_R = 1; // Checkpoint towers: past the edge, above the deck, at least this tall
@@ -64,7 +64,7 @@ export function rippleGlow(ahead: number, bar: number) {
 
 type Thick = (pts: Vector3[], color: number, px: number) => void;
 // Draws the scenery: towers in one draw call, masts in another, the board and its frame in two more.
-export function buildScenery(T: Track, scene: Scene, thick: Thick, name: string, c: { edge: number; accent: number; tunnel: number }) {
+export function buildScenery(T: Track, scene: Scene, thick: Thick, name: string, c: { edge: number; accent: number; tunnel: number; light: boolean }) {
   const groundY = T.minY - 2, lattice: Vector3[] = [], masts: Vector3[] = [];
   for (const t of placeTowers(T)) { // four corners, a ring every 6 m, a mast on top
     const k = [[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([a, b]) => [t.x + a * t.r, t.z + b * t.r]);
@@ -81,11 +81,12 @@ export function buildScenery(T: Track, scene: Scene, thick: Thick, name: string,
   if (!b.ok) return;
   const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 256;
   const g = cv.getContext('2d')!;
+  if (c.light) { g.fillStyle = css(INK); g.fillRect(0, 0, 1024, 256); } // additive neon can't show on a bright sky: a black board
   g.strokeStyle = g.fillStyle = css(c.edge); g.lineWidth = 6; g.font = 'bold 170px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.strokeText(name.toUpperCase(), 512, 136);
   g.globalAlpha = 0.25; for (let y = 0; y < 256; y += 8) g.fillRect(0, y, 1024, 2); // scanlines
   const panel = new Mesh(new PlaneGeometry(BOARD.w, BOARD.h),
-    new MeshBasicMaterial({ map: new CanvasTexture(cv), transparent: true, blending: AdditiveBlending, depthWrite: false, side: DoubleSide }));
+    new MeshBasicMaterial({ map: new CanvasTexture(cv), transparent: true, blending: c.light ? NormalBlending : AdditiveBlending, depthWrite: false, side: DoubleSide }));
   const Z = new Vector3(-b.t.x, 0, -b.t.z).normalize(), Y = new Vector3(0, 1, 0), X = Y.clone().cross(Z); // upright, facing back down the Track
   panel.quaternion.setFromRotationMatrix(new Matrix4().makeBasis(X, Y, Z));
   panel.position.copy(b.p); scene.add(panel);
