@@ -130,6 +130,8 @@
       #ui .hint i { font-style: normal; opacity: .5; margin: 0 3px; }
       #ui .hint kbd { font-size: 11px; padding: 1px 6px; margin-right: 2px; }
       #ui .list { display: flex; flex-direction: column; gap: 4px; margin: 16px -40px 0; padding: 0 40px; min-height: 0; overflow: hidden auto; scrollbar-width: thin; scrollbar-color: #0ff6 transparent; } /* full rail width, so the slanted bar isn't clipped */
+      #ui .pinned { flex: none; display: flex; flex-direction: column; gap: 4px; margin-top: 8px; padding-top: 8px; border-top: 1px solid #0ff4; }
+      #ui .pinned .item.minor { margin-top: 0; }
       #ui .item, #ui .arrow, #ui [data-back] { cursor: pointer; } #ui .item { flex: none; } #ui .arrow { padding: 0 6px; }
       #ui .item { position: relative; isolation: isolate; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 16px;
                   font-size: 20px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--ink); text-shadow: none; opacity: .65;
@@ -159,6 +161,11 @@
       #ui dl.mutators { max-width: 380px; margin: 14px 0 0; text-shadow: none; } #ui dl.mutators div { padding: 8px 0; opacity: .6; } #ui dl.mutators div.lit { opacity: 1; }
       #ui dl.mutators dt { font-size: 15px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; } #ui dl.mutators .lit dt { color: var(--magenta); } #ui dl.mutators dd { margin: 2px 0 0; font-size: 14px; color: var(--ink); }
       #ui .stepper .end { opacity: .2; }
+      @media (max-height: 500px) { /* a phone held sideways: a wider, tighter rail, so the list keeps some rows above the pinned ones */
+        #ui .rail { width: 48%; gap: 4px; padding-block: 14px 10px; } #ui .rail h2 { font-size: 22px; } #ui .stepper { margin-top: 0; } #ui .stepper b { font-size: 24px; }
+        #ui .list { margin-top: 4px; } #ui .hint { margin-top: 4px; gap: 4px 10px; } #ui .item { font-size: 16px; } #ui .panel { min-width: 0; max-width: 42vw; }
+        #ui .pinned { gap: 0; margin-top: 2px; padding-top: 2px; } #ui .pinned .item.minor { font-size: 13px; }
+      }
 
       /* Finish: where, the time, then your place */
       #ui .result .where { font-size: 12px; font-weight: 700; letter-spacing: .24em; text-transform: uppercase; color: var(--a); text-shadow: 0 0 10px var(--a); }
