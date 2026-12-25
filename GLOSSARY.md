@@ -46,6 +46,8 @@
 
 **Boost pad** — A strip on the Track, marked with chevrons in the Track's secondary colour. Riding onto it gives a speed kick and a Boost that lasts until the strip ends (plus a short tail), without using up the player's own Boost. Each Track sets its strips' lengths to suit its layout.
 
+**Slick strip** — A wet stretch of Track, shining in the Track's secondary colour, where the Bike answers the steering late and drifts. It can still hold every turn it could on dry Track.
+
 **Attitude indicator** — HUD gauge showing the Bike's pitch and roll while Airborne.
 
 **Air control** — Player rotation of the Bike while Airborne, to line up a landing.
@@ -89,6 +91,8 @@
 **Light theme** — Whiteout's look, every other Track's turned inside out: a black Track through a bright world, with no glow and a dark HUD.
 
 **Daylight dressing** — What Whiteout wears on top of its scenery: brightly painted blocks, pyramids and drums with black outlines, striped hot-air balloons, and orange-and-black Tunnel rings. Looks only.
+
+**New Year dressing** — What Midnight wears on top of its scenery: city blocks with lit windows, a giant clock seconds from midnight, fireworks in time with the Song, bulbs along the edges and rain. Looks only.
 
 **Rung ripple** — The rungs lighting up block by block ahead of the Bike in time with the Song, once a bar.
 

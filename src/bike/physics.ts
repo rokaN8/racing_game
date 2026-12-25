@@ -1,7 +1,7 @@
 // Pure Bike kinematics, ported from prototypes/bike-handling.html. No DOM, no rendering.
 import { MathUtils, Matrix4, Quaternion, Vector3 } from 'three';
 import { sampleAt, type Frame, type Track } from '../track/bake';
-import { BOOST_PAD_TAIL, CEILING_UP_Y, landingGrade, PERFECT_BOOST, ROCKET_SPEED, ROCKET_WINDOW, STALL_TIME, type LandingGrade, type Tuning } from './tuning';
+import { BOOST_PAD_TAIL, CEILING_UP_Y, landingGrade, PERFECT_BOOST, ROCKET_SPEED, ROCKET_WINDOW, SLICK_GRIP, STALL_TIME, type LandingGrade, type Tuning } from './tuning';
 
 // throttle/brake 0..1, steer -1..1, pitch -1..1 (+ = nose down; Air control only)
 export interface Input { throttle: number; brake: number; steer: number; pitch: number; boost: boolean }
@@ -47,6 +47,12 @@ export function cornerPull(T: Track, s: number, speed: number, P: Tuning) {
   return -P.cornerPull * speed * speed * b.t.sub(a.t).dot(f.r) / 6 * Math.max(0, f.u.y);
 }
 
+// The handling at `s`: P itself, or on a Slick strip P answering the steering late (docs/game-spec.md → Slick strips).
+export function gripAt(T: Track, s: number, P: Tuning): Tuning {
+  if (!T.slicks.some(k => (((s - k.s) % T.L) + T.L) % T.L < k.len)) return P;
+  return { ...P, steerResponse: P.steerResponse * SLICK_GRIP, steerRate: P.steerRate / SLICK_GRIP };
+}
+
 const say = (st: BikeState, m: string, kind: BikeState['msgKind'] = '') => { st.msg = m; st.msgT = 1.5; st.msgKind = kind; };
 
 // Rocket start (docs/game-spec.md → Rocket start), judged at GO from how long the current throttle press has been held
@@ -89,8 +95,8 @@ export function step(st: BikeState, inp: Input, P: Tuning, T: Track, dt: number)
     st.speed = Math.max(-10, st.speed + a * dt);
     if (st.speed > cap) st.speed = Math.max(cap, st.speed - P.overspeedDecay * dt);
 
-    const target = inp.steer * P.steerRate * Math.min(1, Math.abs(st.speed) / 10);
-    st.latVel += (target - st.latVel) * Math.min(1, P.steerResponse * dt) + cornerPull(T, st.s, st.speed, P) * dt;
+    const grip = gripAt(T, st.s, P), target = inp.steer * grip.steerRate * Math.min(1, Math.abs(st.speed) / 10);
+    st.latVel += (target - st.latVel) * Math.min(1, grip.steerResponse * dt) + cornerPull(T, st.s, st.speed, P) * dt;
     st.d += st.latVel * dt;
 
     const s0 = st.s;

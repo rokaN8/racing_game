@@ -20,6 +20,7 @@ import { createBikeModels, TRAIL_ANCHOR } from './bike';
 import { buildDaylight } from './daylight';
 import type { Dressing } from './dressing';
 import { buildFestive } from './festive';
+import { buildNewYear } from './newyear';
 import { buildSpooky } from './spooky';
 import { buildScenery, rippleGlow } from './scenery';
 import { color, css, derive, INK, type Palette } from './palette';
@@ -80,6 +81,22 @@ export function createScene(T: Track, palette: Palette, name: string, shardAt: r
   const chevrons: Vector3[] = [];
   for (const pad of T.pads) for (let s = pad.s; s <= pad.s + pad.len - 2.5; s += 6) chevrons.push(on(s, -0.85), on(s + 2.5, 0), on(s + 2.5, 0), on(s, 0.85));
   if (chevrons.length) thick(chevrons, c.accent, 5);
+  // Slick strips (docs/game-spec.md → Design rules → Slick strips): a wet sheen in the secondary colour, inside the edge
+  // lines so they still show, and slanted streaks. Both stay under the bloom threshold: wet, not a Boost pad.
+  const wet: number[] = [], wetIdx: number[] = [], streaks: Vector3[] = [], shine = (k: number) => new Color(c.fill).lerp(new Color(c.accent), k).getHex();
+  for (const k of T.slicks) {
+    for (let s = k.s; s < k.s + k.len; s += 2) {
+      const n = wet.length / 3;
+      for (const x of [s, Math.min(s + 2, k.s + k.len)]) wet.push(...on(x, -0.94).toArray(), ...on(x, 0.94).toArray());
+      wetIdx.push(n, n + 2, n + 1, n + 1, n + 2, n + 3);
+    }
+    for (let s = k.s; s < k.s + k.len - 6; s += 3) { const x = ((s * 0.37) % 1.5) - 0.9; streaks.push(on(s, x), on(s + 6, x + 0.25)); }
+  }
+  if (wet.length) {
+    const geo = new BufferGeometry(); geo.setAttribute('position', new Float32BufferAttribute(wet, 3)); geo.setIndex(wetIdx);
+    scene.add(new Mesh(geo, new MeshBasicMaterial({ color: shine(0.12), side: DoubleSide })));
+    thick(streaks, shine(0.45), 3);
+  }
   // Tunnels (docs/game-spec.md → Design rules → Tunnels): 8 strands along an arch over the deck at 60 % of the primary,
   // so they glow softer than the edges, and bright arches in the secondary colour ~24 m apart, the first at the
   // mouth and the last at the exit, so no ring sits past the strands. Built in the Track's frame, so they bank
@@ -98,10 +115,10 @@ export function createScene(T: Track, palette: Palette, name: string, shardAt: r
     for (let r = 0; r <= n; r++) for (let k = 0; k < 24; k++) (dressing && k % 4 > 1 ? stripes : rings).push(arc(t.s + (t.len * r) / n, k / 24), arc(t.s + (t.len * r) / n, (k + 1) / 24));
   }
   if (strands.length) { thick(strands, c.tunnel, 2); thick(rings, c.accent, dressing ? 6 : 3); }
-  if (stripes.length) thick(stripes, { christmas: 0xc8c8c8, halloween: 0x3fbf3a, daylight: INK }[dressing!], 6); // candy canes, slime, hazard tape
+  if (stripes.length) thick(stripes, { christmas: 0xc8c8c8, halloween: 0x3fbf3a, daylight: INK, newyear: 0xc8c8c8 }[dressing!], 6); // candy canes, slime, hazard tape, gold and silver
   finishBanner(T, scene, thick, c.accent, c.fill);
   buildScenery(T, scene, thick, name, c);
-  const updateDressing = dressing && { christmas: buildFestive, halloween: buildSpooky, daylight: buildDaylight }[dressing](T, scene, thick);
+  const updateDressing = dressing && { christmas: buildFestive, halloween: buildSpooky, daylight: buildDaylight, newyear: buildNewYear }[dressing](T, scene, thick);
 
   const grid = new GridHelper(3000, 150, c.gridMajor, c.gridMinor);
   grid.position.y = T.minY - 2; scene.add(grid);

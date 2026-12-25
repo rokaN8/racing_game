@@ -139,9 +139,9 @@ The turtle builder and the shared Track tests make a new Track mostly data (plus
   - [x] **Sleighride** (Christmas; asked for directly, no issue): a Track shaped like a Christmas tree with Loops, Gaps and Tunnels, snow, firs, a sleigh overhead, and Jingle Bells.
   - [x] **Hobgoblin** (Halloween; asked for directly, no issue): a Track shaped like a bedsheet spook with a Loop, a Corkscrew, Gaps and Tunnels, jack-o'-lanterns, bats, a witch overhead, and In the Hall of the Mountain King.
   - [x] **Whiteout** (light theme; asked for directly, no issue): a black Track through a bright world, with a long Corkscrew, a Helix, a Loop, Gaps and Tunnels, hot-air balloons, and a sunny house Song.
-  - [ ] **Midnight** [#111] (New Year): a rain-slick city at midnight with Slick strips, fireworks and Auld Lang Syne.
+  - [x] **Midnight** [#111] (New Year): a rain-slick city at midnight with Slick strips, fireworks and Auld Lang Syne.
   - ~~**Sprint**: a 20 s Track for quick 5-Lap runs.~~ Cut in wave 2.
-- [ ] **H9. Slick strips** [#111] (M). Wet stretches where the Bike answers the steering late and drifts, set per Track like Boost pads. 🔒 unlocked in wave 3; ships with Midnight.
+- [x] **H9. Slick strips** [#111] (M). Wet stretches where the Bike answers the steering late and drifts, set per Track like Boost pads. 🔒 unlocked in wave 3; ships with Midnight.
 - [ ] ~~**H7. Track editor** (L). A piece-list editor over the turtle builder with a live outline and a "Pilot test" button. 🔒 Out of scope.~~ 🔒 not unlocked in wave 2.
 - [ ] ~~**H8. Seeded Tracks** (L). Build a turtle piece list from a seed, keep only seeds the Pilot rides clean, name it from the seed. Pairs with A7. 🔒 Out of scope (procedural Tracks).~~ 🔒 not unlocked in wave 2.
 

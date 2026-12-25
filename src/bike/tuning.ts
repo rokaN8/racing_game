@@ -20,4 +20,7 @@ export const landingGrade = (off: number): LandingGrade => off <= PERFECT_ANGLE 
 // Rocket start (game-spec → Rocket start; ticket #81), on top of the locked values: a throttle press that began in the
 // last ROCKET_WINDOW s before GO launches at ROCKET_SPEED; one held from earlier stalls, throttle dead for STALL_TIME s.
 export const ROCKET_WINDOW = 0.25, ROCKET_SPEED = 15, STALL_TIME = 0.5;
+// Slick strips (game-spec → Slick strips; ticket #111), on top of the locked values: steerResponse × SLICK_GRIP, and
+// steerRate ÷ it, so full steer still holds the same turns. At 0.4 even a 0.1 s reaction time slid off every strip.
+export const SLICK_GRIP = 0.6;
 export const CEILING_UP_Y = -0.3; // "upside down" = Track up points this far below horizontal

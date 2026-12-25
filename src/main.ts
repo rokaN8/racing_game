@@ -328,6 +328,6 @@ renderer.setAnimationLoop(now => {
   }
   hit = null;
   w.horizon.position.copy(camera.position); // at infinity: it moves with the camera, never nearer
-  w.updateDressing?.(reduced() ? 0 : now / 1000, camera.position);
+  w.updateDressing?.(reduced() ? 0 : now / 1000, camera.position, bar());
   bloom.render();
 });
