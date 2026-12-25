@@ -4,7 +4,7 @@ import {
   GridHelper, Group, HalfFloatType, LineBasicMaterial, LineSegments, Matrix4, Mesh, MeshBasicMaterial, PlaneGeometry, Points,
   PointsMaterial, Quaternion, Scene, SRGBColorSpace, Vector2, Vector3,
   WebGLRenderTarget,
-  type Camera, type WebGLRenderer,
+  type Camera, type Object3D, type WebGLRenderer,
 } from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
@@ -18,6 +18,7 @@ import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js
 import { sampleAt, type Track } from '../track/bake';
 import { createBikeModels, TRAIL_ANCHOR } from './bike';
 import { buildFestive } from './festive';
+import { buildSpooky } from './spooky';
 import { buildScenery, rippleGlow } from './scenery';
 import { color, css, derive, type Palette } from './palette';
 
@@ -25,7 +26,7 @@ import { color, css, derive, type Palette } from './palette';
 const TUNNEL_R = 6.5, TUNNEL_H = 1.5, TUNNEL_STRANDS = 8;
 
 // Every colour comes from the Track's palette (render/palette.ts); the Bike, Ghost and Light trail stay fixed.
-export function createScene(T: Track, palette: Palette, name: string, shardAt: readonly Vector3[] = [], festive = false) {
+export function createScene(T: Track, palette: Palette, name: string, shardAt: readonly Vector3[] = [], dressing?: 'christmas' | 'halloween') {
   const c = derive(palette);
   const scene = new Scene();
   scene.background = color(c.sky);
@@ -62,10 +63,10 @@ export function createScene(T: Track, palette: Palette, name: string, shardAt: r
     rungGeo.attributes.color.needsUpdate = true;
   };
   ripple(0, null);
-  const thick = (pts: Vector3[], color: number, px: number) => {
+  const thick = (pts: Vector3[], color: number, px: number, parent: Object3D = scene) => {
     const mat = new LineMaterial({ color, linewidth: px }); // linewidth in pixels
     lineMats.push(mat);
-    scene.add(new LineSegments2(new LineSegmentsGeometry().setPositions(pts.flatMap(p => p.toArray())), mat));
+    parent.add(new LineSegments2(new LineSegmentsGeometry().setPositions(pts.flatMap(p => p.toArray())), mat));
     return mat;
   };
   const edgeMat = thick(edge, c.edge, 2), cpMat = thick(cps, c.accent, 4);
@@ -81,7 +82,7 @@ export function createScene(T: Track, palette: Palette, name: string, shardAt: r
   // mouth and the last at the exit, so no ring sits past the strands. Built in the Track's frame, so they bank
   // and climb with it.
   const at = (s: number, x: number, y: number) => { const f = sampleAt(T, s); return f.p.addScaledVector(f.r, x).addScaledVector(f.u, y); };
-  const strands: Vector3[] = [], rings: Vector3[] = [], stripes: Vector3[] = []; // stripes: a festive ring's white half
+  const strands: Vector3[] = [], rings: Vector3[] = [], stripes: Vector3[] = []; // stripes: every other stretch of a dressed Track's rings
   for (const t of T.tunnels) {
     for (let k = 0; k < TUNNEL_STRANDS; k++) {
       const a = (Math.PI * (k + 0.5)) / TUNNEL_STRANDS, x = TUNNEL_R * Math.cos(a), y = TUNNEL_H + TUNNEL_R * 0.9 * Math.sin(a);
@@ -91,13 +92,13 @@ export function createScene(T: Track, palette: Palette, name: string, shardAt: r
       const a = a0 + (Math.PI - 2 * a0) * f; return at(s, TUNNEL_R * Math.cos(a), TUNNEL_H + TUNNEL_R * Math.sin(a));
     };
     const n = Math.max(1, Math.round(t.len / 24)); // rings spread evenly, one at the mouth and one at the exit
-    for (let r = 0; r <= n; r++) for (let k = 0; k < 24; k++) (festive && k % 4 > 1 ? stripes : rings).push(arc(t.s + (t.len * r) / n, k / 24), arc(t.s + (t.len * r) / n, (k + 1) / 24));
+    for (let r = 0; r <= n; r++) for (let k = 0; k < 24; k++) (dressing && k % 4 > 1 ? stripes : rings).push(arc(t.s + (t.len * r) / n, k / 24), arc(t.s + (t.len * r) / n, (k + 1) / 24));
   }
-  if (strands.length) { thick(strands, c.tunnel, 2); thick(rings, c.accent, festive ? 6 : 3); }
-  if (stripes.length) thick(stripes, 0xc8c8c8, 6); // candy canes
+  if (strands.length) { thick(strands, c.tunnel, 2); thick(rings, c.accent, dressing ? 6 : 3); }
+  if (stripes.length) thick(stripes, dressing === 'christmas' ? 0xc8c8c8 : 0x3fbf3a, 6); // candy canes, or slime
   finishBanner(T, scene, thick, c.accent, c.fill);
   buildScenery(T, scene, thick, name, c);
-  const updateFestive = festive ? buildFestive(T, scene, thick) : null;
+  const updateDressing = dressing && { christmas: buildFestive, halloween: buildSpooky }[dressing](T, scene, thick);
 
   const grid = new GridHelper(3000, 150, c.gridMajor, c.gridMinor);
   grid.position.y = T.minY - 2; scene.add(grid);
@@ -113,7 +114,7 @@ export function createScene(T: Track, palette: Palette, name: string, shardAt: r
 
   // thick lines are sized in pixels, so they need the canvas size
   const resizeLines = (w: number, h: number) => { for (const m of lineMats) m.resolution.set(w, h); };
-  return { scene, bike, ghostBike, updateBike: bikeModels.update, trail: createTrail(scene), resizeLines, pulse, ripple, horizon, updateShards: shards, updateFestive };
+  return { scene, bike, ghostBike, updateBike: bikeModels.update, trail: createTrail(scene), resizeLines, pulse, ripple, horizon, updateShards: shards, updateDressing };
 }
 
 // Data shards (docs/game-spec.md → Data shards): a spinning outline diamond (an octahedron, with a smaller one inside)

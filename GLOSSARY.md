@@ -80,7 +80,9 @@
 
 **Trackside scenery** — The neon landmarks round a Track, off the deck: light towers by the Loops and Corkscrews, a beacon tower by each Checkpoint, a holo-board with the Track's name by the start. Looks only.
 
-**Christmas dressing** — What a festive Track (Sleighride) wears on top of its scenery: firs, fairy lights along the edges, candy-cane Tunnel rings, falling snow and a sleigh circling overhead. Looks only.
+**Christmas dressing** — What Sleighride wears on top of its scenery: firs, fairy lights along the edges, candy-cane Tunnel rings, falling snow and a sleigh circling overhead. Looks only.
+
+**Halloween dressing** — What Hobgoblin wears on top of its scenery: jack-o'-lanterns (one giant), bare trees, gravestones with a spook over each, bats, will-o'-wisps, slime-striped Tunnel rings and a witch circling overhead. Looks only. A **spook** is only decoration, never a Ghost.
 
 **Rung ripple** — The rungs lighting up block by block ahead of the Bike in time with the Song, once a bar.
 

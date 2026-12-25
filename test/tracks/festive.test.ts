@@ -6,7 +6,7 @@ import { newState, type BikeState } from '../../src/bike/physics';
 import { TUNING } from '../../src/bike/tuning';
 import { createPilot, type Pilot } from '../../src/pilot';
 import { stepEvents } from '../../src/audio/songs';
-import { placeFirs, wrap } from '../../src/render/festive';
+import { placeProps, wrap } from '../../src/render/dressing';
 import { clear } from '../../src/render/scenery';
 
 const T = bakeTrack(sleighride);
@@ -63,7 +63,7 @@ describe('Sleighride', () => {
 
 describe('Christmas dressing', () => {
   it('stands plenty of firs, every one clear of the Track', () => {
-    const firs = placeFirs(T);
+    const firs = placeProps(T);
     expect(firs.length).toBeGreaterThan(30);
     for (const f of firs) expect(clear(T, f.x, f.z, f.r, T.minY - 2 + f.h)).toBe(true);
   });

@@ -5,7 +5,8 @@
 //   bass:  r = root, o = root an octave up, f = the fifth
 //   arp:   0-3 = that chord tone, h = the lowest chord tone an octave up
 //   drums: x = hit
-//   tune:  a note in ABC notation (C-B from middle C, c-b the octave above); one pattern per bar of the Song
+//   tune:  a note in ABC notation (C-B from middle C, c-b the octave above); one pattern per bar of the Song. A sharp is
+//          its scale degree's number key (1 2 4 5 6 = C# D# F# G# A#), with Shift for the octave above (! @ $ % ^)
 export interface Song {
   bpm: number;
   echo: number; // feedback of the dotted-8th delay on the arp
@@ -21,7 +22,8 @@ export type Note =
   | { voice: 'bass' | 'pad' | 'arp' | 'tune'; midi: number }
   | { voice: 'kick' | 'snare' | 'hat' };
 
-const ABC: Record<string, number> = { C: 60, D: 62, E: 64, F: 65, G: 67, A: 69, B: 71, c: 72, d: 74, e: 76, f: 77, g: 79, a: 81, b: 83 };
+const ABC: Record<string, number> = { C: 60, D: 62, E: 64, F: 65, G: 67, A: 69, B: 71, c: 72, d: 74, e: 76, f: 77, g: 79, a: 81, b: 83,
+  1: 61, 2: 63, 4: 66, 5: 68, 6: 70, '!': 73, '@': 75, $: 78, '%': 80, '^': 82 };
 
 // The notes a Song plays at step n (counted from the Song's start). Pure: same input, same notes.
 export function stepEvents(song: Song, n: number): Note[] {

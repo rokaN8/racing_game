@@ -43,7 +43,7 @@ const worlds = TRACKS.map(track => {
     outline: T.pos.map((p, i) => ({ x: p.x, z: p.z, gap: T.gap[i] })), checkpoints: T.cpS.map(s => Math.round(s / T.ds)),
   };
   const shardAt = shardPositions(T, track.shards);
-  return { track, T, shardAt, ...createScene(T, track.palette, track.name, shardAt, track.festive), ghosts, outline, pilots: {} as Record<number, Generator<void, Recording>> };
+  return { track, T, shardAt, ...createScene(T, track.palette, track.name, shardAt, track.dressing), ghosts, outline, pilots: {} as Record<number, Generator<void, Recording>> };
 });
 let w = worlds[0], laps = DEFAULT_LAPS;
 // Data shards (docs/game-spec.md → Data shards): found per Track id, saved the moment one is touched.
@@ -324,6 +324,6 @@ renderer.setAnimationLoop(now => {
   }
   hit = null;
   w.horizon.position.copy(camera.position); // at infinity: it moves with the camera, never nearer
-  w.updateFestive?.(reduced() ? 0 : now / 1000, camera.position);
+  w.updateDressing?.(reduced() ? 0 : now / 1000, camera.position);
   bloom.render();
 });
