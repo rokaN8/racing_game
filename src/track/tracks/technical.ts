@@ -33,7 +33,7 @@ const { cps, checkpointCps } = buildTrack([
 export const switchback: TrackDef = {
   id: 'technical', name: 'Switchback', kind: 'Technical',
   cps, gapSegments: [], checkpointCps, halfWidth: 4,
-  pilot: { brakes: true, boostStraights: true }, pilotTimes: { 1: 53.72, 3: 161.1, 5: 268.48 },
+  pilot: { brakes: true, boostStraights: true }, pilotTimes: { 1: 52.17, 3: 156.21, 5: 260.27 },
   // Data shards (docs/game-spec.md → Data shards): 6 on the line, 3 off it, 1 hard. Never reorder: found
   // shards are stored by index.
   shards: [

@@ -45,7 +45,7 @@ const HIGHER = ['B.!.@.e.$.@.$...', 'g.@.g...$.@.$...', 'B.!.@.e.$.@.$...', 'g.@
 export const hobgoblin: TrackDef = {
   id: 'spooky', name: 'Hobgoblin', kind: 'Halloween',
   cps, gapSegments, checkpointCps, boostPads, tunnels, halfWidth: 4, dressing: 'halloween',
-  pilot: { airControl: true, boostStraights: true }, pilotTimes: { 1: 51.5, 3: 153.86, 5: 256.18 },
+  pilot: { airControl: true, boostStraights: true }, pilotTimes: { 1: 47.32, 3: 141.15, 5: 234.97 },
   // Data shards (docs/game-spec.md → Data shards): 6 on the line, 3 off it, 1 hard. Never reorder: found
   // shards are stored by index.
   shards: [
@@ -55,7 +55,7 @@ export const hobgoblin: TrackDef = {
     { s: 900.0, d: -1.5, h: 1.0 },
     { s: 1330.0, d: 1.5, h: 1.0 },
     { s: 1407.0, d: 2.5, h: 1.0 }, // off the line: upside down in the Corkscrew
-    { s: 1706.0, d: 0.0, h: -1.8 }, // hard: the top of the Pilot's flight over the Gap
+    { s: 1706.0, d: 0.0, h: -0.9 }, // hard: the top of the Pilot's flight over the Gap
     { s: 2230.0, d: 0.0, h: 1.0 },
     { s: 2590.0, d: 3.0, h: 1.0 }, // off the line: hugging the edge in the Tunnel
     { s: 3120.0, d: -1.5, h: 1.0 },

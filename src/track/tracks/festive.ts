@@ -44,7 +44,7 @@ const CHORDS: Record<'C' | 'F' | 'G' | 'D', Song['bars'][number]> = {
 export const sleighride: TrackDef = {
   id: 'festive', name: 'Sleighride', kind: 'Christmas',
   cps, gapSegments, checkpointCps, boostPads, tunnels, halfWidth: 4, dressing: 'christmas',
-  pilot: { airControl: true, boostStraights: true }, pilotTimes: { 1: 59.82, 3: 177.93, 5: 296.03 },
+  pilot: { airControl: true, boostStraights: true }, pilotTimes: { 1: 54.69, 3: 164.86, 5: 274.26 },
   // Data shards (docs/game-spec.md → Data shards): 6 on the line, 3 off it, 1 hard. Never reorder: found
   // shards are stored by index.
   shards: [
@@ -53,7 +53,7 @@ export const sleighride: TrackDef = {
     { s: 1060.0, d: 1.5, h: 1.0 },
     { s: 1300.0, d: 3.0, h: 1.0 }, // off the line: hugging the edge
     { s: 1500.0, d: -1.5, h: 1.0 },
-    { s: 1911.2, d: 0.0, h: -2.6 }, // hard: the top of the Pilot's flight over the Gap
+    { s: 1911.2, d: 0.0, h: -1.9 }, // hard: the top of the Pilot's flight over the Gap
     { s: 2360.0, d: 0.0, h: 1.0 },
     { s: 2820.0, d: -1.5, h: 1.0 },
     { s: 3161.0, d: -2.5, h: 1.0 }, // off the line: top of a Loop, near its edge

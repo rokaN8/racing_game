@@ -239,7 +239,7 @@ Overdrive keeps its hand-written control points.
   - **Clean:** ≤20°
   - **Sketchy:** up to `landingTolerance` (35°)
   - past that it is a crash, as before.
-- **Perfect landing reward:** a Perfect landing from a **Gap flight** Boosts for 0.5 s (cap +`boostSpeed`, double accel, on the HUD meter), worth ~0.1 s. Like a Boost pad it leaves the Boost button and its cooldown alone, and it never cuts a longer Boost short. A Perfect landing after dropping off an edge or a ceiling is graded but earns nothing, so it can't be farmed. A plain speed kick was ruled out: above the cap it bleeds off at `overspeedDecay`, ~0.02 s.
+- **Perfect landing reward:** a Perfect landing from a **Gap flight** Boosts for 0.5 s (cap +`boostSpeed`, double accel, on the HUD meter), worth up to ~0.7 s on a flat straight. Like a Boost pad it leaves the Boost button and its cooldown alone, and it never cuts a longer Boost short. A Perfect landing after dropping off an edge or a ceiling is graded but earns nothing, so it can't be farmed. A plain speed kick was ruled out: above the cap it bleeds off at `overspeedDecay`, ~0.04 s for a 5 m/s kick.
 - **The Pilot never lands Perfect:** it points its nose along the flight path, so it lands 15–28° off (Clean or Sketchy). The Pilot times and Medals don't move.
 - **Message:**
 

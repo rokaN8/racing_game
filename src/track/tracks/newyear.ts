@@ -37,7 +37,7 @@ const LINE = ['c.....A.A...F...', 'G.....F.G...A...', 'F.....D.D...C...'];
 export const midnight: TrackDef = {
   id: 'newyear', name: 'Midnight', kind: 'New Year',
   cps, gapSegments, checkpointCps, boostPads, tunnels, slicks, halfWidth: 4, dressing: 'newyear',
-  pilot: { airControl: true, boostStraights: true }, pilotTimes: { 1: 47.85, 3: 143.12, 5: 238.39 },
+  pilot: { airControl: true, boostStraights: true }, pilotTimes: { 1: 45.15, 3: 134.82, 5: 224.54 },
   // Data shards (docs/game-spec.md → Data shards): 6 on the line, 3 off it, 1 hard. Never reorder: found
   // shards are stored by index.
   shards: [
@@ -46,7 +46,7 @@ export const midnight: TrackDef = {
     { s: 385.0, d: 3.0, h: 1.0 }, // off the line: hugging the inside edge of the first Slick strip
     { s: 700.0, d: -1.5, h: 1.0 },
     { s: 870.0, d: 1.5, h: 1.0 },
-    { s: 1178.1, d: 0.0, h: 17.1 }, // hard: the top of the Pilot's flight over the Gap
+    { s: 1158.1, d: 0.0, h: 11.4 }, // hard: the top of the Pilot's flight over the Gap
     { s: 1400.0, d: -1.5, h: 1.0 },
     { s: 1850.0, d: 1.5, h: 1.0 },
     { s: 2550.0, d: 2.5, h: 1.0 }, // off the line: upside down in the Corkscrew

@@ -42,7 +42,7 @@ const CHORDS: Song['bars'] = [
 export const whiteout: TrackDef = {
   id: 'light', name: 'Whiteout', kind: 'Light mode',
   cps, gapSegments, checkpointCps, boostPads, tunnels, halfWidth: 4, dressing: 'daylight',
-  pilot: { airControl: true, boostStraights: true }, pilotTimes: { 1: 53.04, 3: 159.68, 5: 266.31 },
+  pilot: { airControl: true, boostStraights: true }, pilotTimes: { 1: 49.72, 3: 148.73, 5: 247.75 },
   // Data shards (docs/game-spec.md → Data shards): 6 on the line, 3 off it, 1 hard. Never reorder: found
   // shards are stored by index.
   shards: [

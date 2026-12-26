@@ -30,7 +30,7 @@ const { cps, checkpointCps, gapSegments } = buildTrack([
 export const vertigo: TrackDef = {
   id: 'climb', name: 'Vertigo', kind: 'Climb',
   cps, gapSegments, checkpointCps, halfWidth: 4,
-  pilot: { airControl: true, boostStraights: true }, pilotTimes: { 1: 53.15, 3: 158.55, 5: 263.96 },
+  pilot: { airControl: true, boostStraights: true }, pilotTimes: { 1: 50.82, 3: 152.17, 5: 253.57 },
   // Data shards (docs/game-spec.md → Data shards): 6 on the line, 3 off it, 1 hard. Never reorder: found
   // shards are stored by index.
   shards: [

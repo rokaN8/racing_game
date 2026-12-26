@@ -145,7 +145,7 @@ describe('Boost', () => {
     expect(st.speed).toBeGreaterThan(64);
     run(st, 1.1);
     expect(st.speed).toBeGreaterThan(65);
-    run(st, 3); // Boost over: decays back to topSpeed
+    run(st, 4); // Boost over: decays back to topSpeed
     expect(st.speed).toBeCloseTo(55, 0);
   });
 

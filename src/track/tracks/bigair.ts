@@ -42,7 +42,7 @@ const { cps, checkpointCps, gapSegments } = buildTrack([
 export const hangTime: TrackDef = {
   id: 'bigair', name: 'Hang Time', kind: 'Big air',
   cps, gapSegments, checkpointCps, halfWidth: 4,
-  pilot: { airControl: true, brakes: true, boostStraights: true }, pilotTimes: { 1: 50.33, 3: 149.43, 5: 248.53 },
+  pilot: { airControl: true, brakes: true, boostStraights: true }, pilotTimes: { 1: 48.82, 3: 145.39, 5: 241.94 },
   // Data shards (docs/game-spec.md → Data shards): 6 on the line, 3 off it, 1 hard. Never reorder: found
   // shards are stored by index.
   shards: [
@@ -50,7 +50,7 @@ export const hangTime: TrackDef = {
     { s: 270.0, d: 0.0, h: 1.0 },
     { s: 852.0, d: 1.5, h: 1.0 },
     { s: 1434.0, d: -1.5, h: 1.0 },
-    { s: 1667.0, d: 0.0, h: 8.0 }, // hard: the top of the Pilot's flight over the Gap
+    { s: 1667.0, d: 0.0, h: 9.3 }, // hard: the top of the Pilot's flight over the Gap
     { s: 1746.0, d: 3.0, h: 1.0 }, // off the line: hugging the edge
     { s: 2016.1, d: 0.0, h: 1.0 },
     { s: 2211.1, d: -2.5, h: 1.0 }, // off the line: top of a Loop, near its edge

@@ -32,7 +32,7 @@ The look is neon on black with bloom: solid dark shapes with glowing edges. Ther
 
 | Area | Values |
 |---|---|
-| On Track | topSpeed 55 m/s, accel 25, brake 45, drag 0.04, overspeedDecay 12, slopeGravity 20, steerRate 12 m/s, steerResponse 10, cornerPull 1 (see M8) |
+| On Track | topSpeed 55 m/s, accel 25, brake 45, drag 0.04, overspeedDecay 3 (so a Boost tapers off: 75 to 55 m/s in ~3.6 s), slopeGravity 20, steerRate 12 m/s, steerResponse 10, cornerPull 1 (see M8) |
 | Track grip | stickSpeed 18: below this speed the Bike drops off when upside down (Track up.y below -0.3) |
 | Airborne | airGravity 12 m/s², airControlRate 2.5 rad/s, landingTolerance 35°, maxAirTime 6 s |
 | Boost | +20 m/s top speed, +10 m/s kick, 2× accel, 1.2 s duration, 3 s cooldown |

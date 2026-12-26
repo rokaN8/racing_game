@@ -50,7 +50,7 @@ export const overdrive: TrackDef = {
   gapSegments: [40, 41], // segments (cp i → i+1) with no geometry: Gap B
   checkpointCps: [0, 1, 17, 37],
   halfWidth: 4,
-  pilot: { airControl: true, boost: true }, pilotTimes: { 1: 40.45, 3: 120.12, 5: 199.82 },
+  pilot: { airControl: true, boost: true }, pilotTimes: { 1: 39.82, 3: 118.21, 5: 196.6 },
   // Data shards (docs/game-spec.md → Data shards): 6 on the line, 3 off it, 1 hard. Never reorder: found
   // shards are stored by index.
   shards: [

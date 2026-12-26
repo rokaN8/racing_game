@@ -38,7 +38,7 @@ const { cps, checkpointCps, gapSegments, tunnels } = buildTrack([
 export const knot: TrackDef = {
   id: 'crossings', name: 'Knot', kind: 'Crossings',
   cps, gapSegments, checkpointCps, tunnels, halfWidth: 4,
-  pilot: { boostStraights: true }, pilotTimes: { 1: 53.48, 3: 160.03, 5: 266.6 },
+  pilot: { boostStraights: true }, pilotTimes: { 1: 49.31, 3: 147.17, 5: 245.02 },
   // Data shards (docs/game-spec.md → Data shards): 6 on the line, 3 off it, 1 hard. Never reorder: found
   // shards are stored by index.
   shards: [
